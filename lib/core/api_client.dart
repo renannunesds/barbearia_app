@@ -44,19 +44,27 @@ class ApiClient {
 
   /// Extrai a lista de itens de um PagedModel do Spring HATEOAS (_embedded)
   static List<dynamic> extractHateoasList(String responseBody) {
-    final decoded = jsonDecode(utf8.decode(responseBody.codeUnits));
+    final decoded = jsonDecode(responseBody);
     if (decoded is List) return decoded;
     if (decoded is Map<String, dynamic> && decoded.containsKey('_embedded')) {
-      final embedded = decoded['_embedded'] as Map<String, dynamic>;
-      if (embedded.isNotEmpty) {
-        return embedded.values.first as List<dynamic>;
+      final embedded = decoded['_embedded'];
+      if (embedded is! Map<String, dynamic>) {
+        throw const FormatException('O campo _embedded deve ser um objeto JSON.');
       }
+      if (embedded.isNotEmpty) {
+        final items = embedded.values.first;
+        if (items is List<dynamic>) return items;
+        throw const FormatException('A coleção _embedded deve conter uma lista.');
+      }
+      return const [];
     }
-    return [];
+    throw const FormatException('A resposta da API não contém uma lista de itens.');
   }
 
   /// Decodifica um objeto único (EntityModel) ignorando o nó _links
   static Map<String, dynamic> decodeObject(String responseBody) {
-    return jsonDecode(utf8.decode(responseBody.codeUnits)) as Map<String, dynamic>;
+    final decoded = jsonDecode(responseBody);
+    if (decoded is Map<String, dynamic>) return decoded;
+    throw const FormatException('A resposta da API não contém um objeto JSON.');
   }
 }

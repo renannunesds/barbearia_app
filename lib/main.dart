@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/app_routes.dart';
 import 'viewmodels/auth_viewmodel.dart';
+import 'viewmodels/barbeiro_viewmodel.dart';
+import 'viewmodels/catalogo_viewmodel.dart';
 import 'viewmodels/perfil_viewmodel.dart';
 import 'views/auth/cadastro_page.dart';
 import 'views/auth/login_page.dart';
@@ -14,6 +16,8 @@ void main() {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthViewModel()),
         ChangeNotifierProvider(create: (_) => PerfilViewModel()),
+        ChangeNotifierProvider(create: (_) => BarbeiroViewModel()),
+        ChangeNotifierProvider(create: (_) => CatalogoViewModel()),
         // Daniel adicionará: AgendamentoViewModel, PagamentoViewModel
         // Ryan adicionará: BarbeiroViewModel, CatalogoViewModel
       ],

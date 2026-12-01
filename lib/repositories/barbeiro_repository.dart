@@ -1,1 +1,36 @@
-class BarbeiroRepository {}
+import '../core/cache_service.dart';
+import '../models/barbeiro.dart';
+import '../services/barbeiro_service.dart';
+
+class BarbeiroRepository {
+  static const _cacheKeyBarbeiros = 'lista_barbeiros';
+
+  final BarbeiroService _service;
+  final CacheService _cache;
+
+  BarbeiroRepository({
+    BarbeiroService? service,
+    CacheService? cache,
+  })  : _service = service ?? BarbeiroService(),
+        _cache = cache ?? CacheService();
+
+  Future<List<Barbeiro>> listarBarbeiros({bool forceRefresh = false}) async {
+    if (!forceRefresh) {
+      final cached = _cache.get<List<Barbeiro>>(_cacheKeyBarbeiros);
+      if (cached != null) return cached;
+    }
+
+    final barbeiros = await _service.listarBarbeiros();
+    _cache.set<List<Barbeiro>>(_cacheKeyBarbeiros, barbeiros);
+    return barbeiros;
+  }
+
+  Future<List<Map<String, dynamic>>> buscarAgenda(String barbeiroId, DateTime data) {
+    return _service.buscarAgenda(barbeiroId, data);
+  }
+
+  Future<void> atualizarHorarios(String barbeiroId, List<String> horarios) async {
+    await _service.atualizarHorarios(barbeiroId, horarios);
+    _cache.invalidate(_cacheKeyBarbeiros);
+  }
+}

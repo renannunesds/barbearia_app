@@ -1,3 +1,60 @@
 import 'package:flutter/material.dart';
+import '../models/barbeiro.dart';
+import '../repositories/barbeiro_repository.dart';
 
-class BarbeiroViewModel extends ChangeNotifier {}
+class BarbeiroViewModel extends ChangeNotifier {
+  final BarbeiroRepository _repository;
+
+  BarbeiroViewModel({BarbeiroRepository? repository})
+      : _repository = repository ?? BarbeiroRepository();
+
+  List<Barbeiro> barbeiros = [];
+  List<Map<String, dynamic>> agendaDoDia = [];
+  DateTime dataSelecionada = DateTime.now();
+
+  bool isLoading = false;
+  String? erro;
+
+  Future<void> carregarBarbeiros({bool forceRefresh = false}) async {
+    isLoading = true;
+    erro = null;
+    notifyListeners();
+
+    try {
+      barbeiros = await _repository.listarBarbeiros(forceRefresh: forceRefresh);
+    } catch (e) {
+      erro = 'Erro ao carregar barbeiros: $e';
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> carregarAgenda(String barbeiroId, {DateTime? data}) async {
+    if (data != null) dataSelecionada = data;
+    isLoading = true;
+    erro = null;
+    notifyListeners();
+
+    try {
+      agendaDoDia = await _repository.buscarAgenda(barbeiroId, dataSelecionada);
+    } catch (e) {
+      erro = 'Erro ao carregar agenda: $e';
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> atualizarHorarios(String barbeiroId, List<String> horarios) async {
+    try {
+      await _repository.atualizarHorarios(barbeiroId, horarios);
+      await carregarBarbeiros(forceRefresh: true);
+      return true;
+    } catch (e) {
+      erro = 'Erro ao atualizar horários: $e';
+      notifyListeners();
+      return false;
+    }
+  }
+}
