@@ -22,7 +22,7 @@ class Servico {
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
+      if (id.isNotEmpty) 'id': int.tryParse(id) ?? id,
       'nome': nome,
       'preco': preco,
       'duracaoMinutos': duracaoMinutos,

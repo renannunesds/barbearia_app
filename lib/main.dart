@@ -9,6 +9,8 @@ import 'viewmodels/pagamento_viewmodel.dart';
 import 'viewmodels/perfil_viewmodel.dart';
 import 'views/auth/cadastro_page.dart';
 import 'views/auth/login_page.dart';
+import 'views/barbeiro/agenda_barbeiro_page.dart';
+import 'views/barbeiro/gestao_catalogo_page.dart';
 import 'views/cliente/historico_page.dart';
 import 'views/cliente/home_cliente_page.dart';
 import 'views/cliente/novo_agendamento_page.dart';
@@ -56,23 +58,10 @@ class BarbeariaApp extends StatelessWidget {
         AppRoutes.historicoCliente: (_) => const HistoricoPage(),
         AppRoutes.pagamentoCliente: (_) => const PagamentoPage(),
 
-        // Placeholders para Ryan (substituir pelas telas reais depois)
-        AppRoutes.agendaBarbeiro: (_) => const _EmConstrucaoPage(titulo: 'Agenda Barbeiro (Ryan)'),
-        AppRoutes.gestaoCatalogo: (_) => const _EmConstrucaoPage(titulo: 'Gestão Catálogo (Ryan)'),
+        // Módulo Ryan (Agenda e Catálogo do Barbeiro)
+        AppRoutes.agendaBarbeiro: (_) => const AgendaBarbeiroPage(),
+        AppRoutes.gestaoCatalogo: (_) => const GestaoCatalogoPage(),
       },
-    );
-  }
-}
-
-class _EmConstrucaoPage extends StatelessWidget {
-  final String titulo;
-  const _EmConstrucaoPage({required this.titulo});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(titulo)),
-      body: Center(child: Text('Módulo "$titulo" em desenvolvimento')),
     );
   }
 }

@@ -200,7 +200,7 @@ class _NovoAgendamentoPageState extends State<NovoAgendamentoPage> {
                     ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
-                      key: ValueKey(agendamentoVm.barbeiroSelecionado?.id),
+                      key: ValueKey('barbeiro_${agendamentoVm.barbeiroSelecionado?.id}'),
                       initialValue: agendamentoVm.barbeiroSelecionado?.id,
                       decoration: const InputDecoration(
                         labelText: 'Barbeiro',
@@ -237,7 +237,7 @@ class _NovoAgendamentoPageState extends State<NovoAgendamentoPage> {
                     ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
-                      key: ValueKey(agendamentoVm.servicoSelecionado?.id),
+                      key: ValueKey('servico_${agendamentoVm.servicoSelecionado?.id}'),
                       initialValue: agendamentoVm.servicoSelecionado?.id,
                       decoration: const InputDecoration(
                         labelText: 'Serviço',

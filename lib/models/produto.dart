@@ -31,7 +31,7 @@ class Produto {
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
+      if (id.isNotEmpty) 'id': int.tryParse(id) ?? id,
       'nome': nome,
       'descricao': descricao,
       'preco': preco,

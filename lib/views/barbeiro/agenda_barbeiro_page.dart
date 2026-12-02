@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_routes.dart';
 import '../../viewmodels/barbeiro_viewmodel.dart';
 
 class AgendaBarbeiroPage extends StatefulWidget {
@@ -43,6 +44,12 @@ class _AgendaBarbeiroPageState extends State<AgendaBarbeiroPage> {
       appBar: AppBar(
         title: const Text('Agenda do Barbeiro'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.storefront),
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.gestaoCatalogo),
+            tooltip: 'Gestão de Catálogo',
+          ),
           IconButton(
             icon: const Icon(Icons.calendar_today),
             onPressed: () => _selecionarData(vm),

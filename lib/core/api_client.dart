@@ -7,9 +7,9 @@ class ApiClient {
   // No Chrome/Windows Desktop, usa localhost diretamente.
   static String get baseUrl {
     if (kIsWeb || defaultTargetPlatform == TargetPlatform.windows) {
-      return 'http://localhost:8080';
+      return 'http://localhost:8081';
     }
-    return 'http://10.0.2.2:8080';
+    return 'http://10.0.2.2:8081';
   }
 
   static Map<String, String> get headers => {
