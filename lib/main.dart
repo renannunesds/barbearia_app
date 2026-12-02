@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/app_routes.dart';
+import 'viewmodels/agendamento_viewmodel.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/barbeiro_viewmodel.dart';
 import 'viewmodels/catalogo_viewmodel.dart';
+import 'viewmodels/pagamento_viewmodel.dart';
 import 'viewmodels/perfil_viewmodel.dart';
 import 'views/auth/cadastro_page.dart';
 import 'views/auth/login_page.dart';
+import 'views/cliente/historico_page.dart';
 import 'views/cliente/home_cliente_page.dart';
+import 'views/cliente/novo_agendamento_page.dart';
+import 'views/cliente/pagamento_page.dart';
 import 'views/cliente/perfil_page.dart';
 
 void main() {
@@ -18,8 +23,8 @@ void main() {
         ChangeNotifierProvider(create: (_) => PerfilViewModel()),
         ChangeNotifierProvider(create: (_) => BarbeiroViewModel()),
         ChangeNotifierProvider(create: (_) => CatalogoViewModel()),
-        // Daniel adicionará: AgendamentoViewModel, PagamentoViewModel
-        // Ryan adicionará: BarbeiroViewModel, CatalogoViewModel
+        ChangeNotifierProvider(create: (_) => AgendamentoViewModel()),
+        ChangeNotifierProvider(create: (_) => PagamentoViewModel()),
       ],
       child: const BarbeariaApp(),
     ),
@@ -46,10 +51,10 @@ class BarbeariaApp extends StatelessWidget {
         AppRoutes.homeCliente: (_) => const HomeClientePage(),
         AppRoutes.perfilCliente: (_) => const PerfilPage(),
 
-        // Placeholders para Daniel (substituir pelas telas reais depois)
-        AppRoutes.novoAgendamento: (_) => const _EmConstrucaoPage(titulo: 'Novo Agendamento (Daniel)'),
-        AppRoutes.historicoCliente: (_) => const _EmConstrucaoPage(titulo: 'Histórico (Daniel)'),
-        AppRoutes.pagamentoCliente: (_) => const _EmConstrucaoPage(titulo: 'Pagamento (Daniel)'),
+        // Módulo Daniel (Agendamento, Histórico e Pagamento)
+        AppRoutes.novoAgendamento: (_) => const NovoAgendamentoPage(),
+        AppRoutes.historicoCliente: (_) => const HistoricoPage(),
+        AppRoutes.pagamentoCliente: (_) => const PagamentoPage(),
 
         // Placeholders para Ryan (substituir pelas telas reais depois)
         AppRoutes.agendaBarbeiro: (_) => const _EmConstrucaoPage(titulo: 'Agenda Barbeiro (Ryan)'),
