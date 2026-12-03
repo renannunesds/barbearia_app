@@ -13,14 +13,27 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _senhaController = TextEditingController();
+  String _perfilSelecionado = 'CLIENTE'; // 'CLIENTE' ou 'BARBEIRO'
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _senhaController.dispose();
+    super.dispose();
+  }
 
   Future<void> _entrar() async {
     final authVM = context.read<AuthViewModel>();
-    final sucesso = await authVM.login(_emailController.text, _senhaController.text);
+    final sucesso = await authVM.login(
+      _emailController.text,
+      _senhaController.text,
+      perfil: _perfilSelecionado,
+    );
 
     if (!mounted) return;
     if (sucesso) {
-      final rota = authVM.usuarioLogado?.perfil == 'BARBEIRO'
+      final perfilAtual = authVM.usuarioLogado?.perfil ?? _perfilSelecionado;
+      final rota = perfilAtual == 'BARBEIRO'
           ? AppRoutes.agendaBarbeiro
           : AppRoutes.homeCliente;
       Navigator.pushReplacementNamed(context, rota);
@@ -42,6 +55,27 @@ class _LoginPageState extends State<LoginPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(
+                  value: 'CLIENTE',
+                  label: Text('Cliente'),
+                  icon: Icon(Icons.person_outline),
+                ),
+                ButtonSegment(
+                  value: 'BARBEIRO',
+                  label: Text('Barbeiro'),
+                  icon: Icon(Icons.content_cut),
+                ),
+              ],
+              selected: {_perfilSelecionado},
+              onSelectionChanged: (novoValor) {
+                setState(() {
+                  _perfilSelecionado = novoValor.first;
+                });
+              },
+            ),
+            const SizedBox(height: 20),
             TextField(
               controller: _emailController,
               decoration: const InputDecoration(labelText: 'E-mail'),
@@ -63,10 +97,11 @@ class _LoginPageState extends State<LoginPage> {
                     : const Text('Entrar'),
               ),
             ),
-            TextButton(
-              onPressed: () => Navigator.pushNamed(context, AppRoutes.cadastro),
-              child: const Text('Não tem conta? Cadastre-se'),
-            ),
+            if (_perfilSelecionado == 'CLIENTE')
+              TextButton(
+                onPressed: () => Navigator.pushNamed(context, AppRoutes.cadastro),
+                child: const Text('Não tem conta? Cadastre-se'),
+              ),
           ],
         ),
       ),

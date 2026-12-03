@@ -28,9 +28,10 @@ class _HistoricoPageState extends State<HistoricoPage> {
     if (usuario?.id == null) return;
 
     await Future.wait([
-      context
-          .read<AgendamentoViewModel>()
-          .carregarAgendamentosCliente(usuario!.id!),
+      context.read<AgendamentoViewModel>().carregarAgendamentosCliente(
+            usuario!.id!,
+            clienteNome: usuario.nome,
+          ),
       context
           .read<PagamentoViewModel>()
           .carregarPagamentosCliente(usuario.id!),

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/app_routes.dart';
+import 'core/cache_service.dart';
+import 'repositories/agendamento_repository.dart';
+import 'repositories/auth_repository.dart';
+import 'services/auth_service.dart';
 import 'viewmodels/agendamento_viewmodel.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/barbeiro_viewmodel.dart';
@@ -18,14 +22,23 @@ import 'views/cliente/pagamento_page.dart';
 import 'views/cliente/perfil_page.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final cacheService = CacheService();
+  final authService = AuthService();
+  final authRepository = AuthRepository(authService, cacheService);
+  final agendamentoRepository = AgendamentoRepository();
+
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthViewModel()),
+        ChangeNotifierProvider(create: (_) => AuthViewModel(authRepository)),
         ChangeNotifierProvider(create: (_) => PerfilViewModel()),
         ChangeNotifierProvider(create: (_) => BarbeiroViewModel()),
         ChangeNotifierProvider(create: (_) => CatalogoViewModel()),
-        ChangeNotifierProvider(create: (_) => AgendamentoViewModel()),
+        ChangeNotifierProvider(
+          create: (_) => AgendamentoViewModel(repository: agendamentoRepository),
+        ),
         ChangeNotifierProvider(create: (_) => PagamentoViewModel()),
       ],
       child: const BarbeariaApp(),

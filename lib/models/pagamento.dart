@@ -38,6 +38,9 @@ class Pagamento {
     if (dataPagamento == null) return '--/--/----';
     final dia = dataPagamento!.day.toString().padLeft(2, '0');
     final mes = dataPagamento!.month.toString().padLeft(2, '0');
+    if (dataPagamento!.hour == 0 && dataPagamento!.minute == 0) {
+      return '$dia/$mes/${dataPagamento!.year}';
+    }
     final hora = dataPagamento!.hour.toString().padLeft(2, '0');
     final min = dataPagamento!.minute.toString().padLeft(2, '0');
     return '$dia/$mes/${dataPagamento!.year} às $hora:$min';
@@ -51,28 +54,34 @@ class Pagamento {
         ? json['cliente'] as Map<String, dynamic>
         : null;
 
-    final rawId = json['id'];
+    final rawId = json['idPagamento'] ?? json['id'];
     final parsedId = rawId == null
         ? null
         : (rawId is int ? rawId : int.tryParse(rawId.toString()));
 
-    final rawAgId = json['agendamentoId'] ?? agendamentoObj?['id'] ?? 0;
+    final rawAgId =
+        json['idAgendamento'] ?? json['agendamentoId'] ?? agendamentoObj?['id'] ?? 0;
     final parsedAgId =
         rawAgId is int ? rawAgId : int.tryParse(rawAgId.toString()) ?? 0;
 
-    final rawCliId = json['clienteId'] ?? clienteObj?['id'] ?? 0;
+    final rawCliId = json['clienteId'] ?? json['idCliente'] ?? clienteObj?['id'] ?? 0;
     final parsedCliId =
         rawCliId is int ? rawCliId : int.tryParse(rawCliId.toString()) ?? 0;
 
+    final rawValor = json['valorTotal'] ?? json['valor'] ?? 0.0;
     final rawData = json['dataPagamento'] ?? json['createdAt'];
 
     return Pagamento(
       id: parsedId,
       agendamentoId: parsedAgId,
       clienteId: parsedCliId,
-      valor: (json['valor'] as num?)?.toDouble() ?? 0.0,
-      metodoPagamento:
-          (json['metodoPagamento'] ?? json['metodo'] ?? 'PIX').toString().toUpperCase(),
+      valor: (rawValor as num?)?.toDouble() ?? 0.0,
+      metodoPagamento: (json['formaPagamento'] ??
+              json['metodoPagamento'] ??
+              json['metodo'] ??
+              'PIX')
+          .toString()
+          .toUpperCase(),
       status: (json['status'] as String? ?? 'PAGO').toUpperCase(),
       dataPagamento:
           rawData != null ? DateTime.tryParse(rawData.toString()) : null,
@@ -81,15 +90,16 @@ class Pagamento {
   }
 
   Map<String, dynamic> toJson() {
+    final refData = dataPagamento ?? DateTime.now();
+    final dataLocalDate =
+        '${refData.year.toString().padLeft(4, '0')}-${refData.month.toString().padLeft(2, '0')}-${refData.day.toString().padLeft(2, '0')}';
+
     return {
-      if (id != null) 'id': id,
-      'agendamentoId': agendamentoId,
-      'clienteId': clienteId,
-      'valor': valor,
-      'metodoPagamento': metodoPagamento,
+      'valorTotal': valor,
+      'dataPagamento': dataLocalDate,
+      'formaPagamento': metodoPagamento,
       'status': status,
-      if (dataPagamento != null)
-        'dataPagamento': dataPagamento!.toIso8601String(),
+      'idAgendamento': agendamentoId,
     };
   }
 

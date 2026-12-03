@@ -57,4 +57,32 @@ class BarbeiroViewModel extends ChangeNotifier {
       return false;
     }
   }
+
+  Future<bool> cadastrarBarbeiro({
+    required String nome,
+    required String email,
+    required String telefone,
+    required String senha,
+  }) async {
+    isLoading = true;
+    erro = null;
+    notifyListeners();
+
+    try {
+      await _repository.cadastrarBarbeiro(
+        nome: nome,
+        email: email,
+        telefone: telefone,
+        senha: senha,
+      );
+      await carregarBarbeiros(forceRefresh: true);
+      return true;
+    } catch (e) {
+      erro = 'Erro ao cadastrar barbeiro: $e';
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
 }

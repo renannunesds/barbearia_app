@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/agendamento.dart';
 import '../models/barbeiro.dart';
+import '../models/pagamento.dart';
 import '../models/servico.dart';
 import '../repositories/agendamento_repository.dart';
 
@@ -10,7 +11,8 @@ class AgendamentoViewModel extends ChangeNotifier {
   AgendamentoViewModel({AgendamentoRepository? repository})
       : _repository = repository ?? AgendamentoRepository();
 
-  static const List<String> _horariosPadrao = [
+  static const List<String> _gradeHorariosPadrao = [
+    '08:00',
     '09:00',
     '10:00',
     '11:00',
@@ -21,96 +23,95 @@ class AgendamentoViewModel extends ChangeNotifier {
     '18:00',
   ];
 
-  List<Agendamento> agendamentos = [];
-  List<String> horariosOcupados = [];
+  List<Agendamento> _agendamentos = [];
+  List<String> _horariosOcupados = [];
+  Barbeiro? _barbeiroSelecionado;
+  Servico? _servicoSelecionado;
+  DateTime _dataSelecionada = DateTime.now();
+  String? _horarioSelecionado;
+  String? _barbeiroIdSelecionado;
+  bool _isLoading = false;
+  bool _isLoadingHorarios = false;
+  String? _erro;
 
-  Barbeiro? barbeiroSelecionado;
-  Servico? servicoSelecionado;
-  DateTime dataSelecionada = DateTime.now();
-  String? horarioSelecionado;
+  List<Agendamento> get agendamentos => _agendamentos;
+  List<String> get horariosOcupados => _horariosOcupados;
+  Barbeiro? get barbeiroSelecionado => _barbeiroSelecionado;
+  Servico? get servicoSelecionado => _servicoSelecionado;
+  DateTime get dataSelecionada => _dataSelecionada;
+  String? get horarioSelecionado => _horarioSelecionado;
+  bool get isLoading => _isLoading;
+  bool get isLoadingHorarios => _isLoadingHorarios;
+  String? get erro => _erro;
 
-  bool isLoading = false;
-  bool isLoadingHorarios = false;
-  String? erro;
-
-  List<Agendamento> get agendamentosAtivos => agendamentos
-      .where((a) => a.status != 'CANCELADO' && a.status != 'CONCLUIDO')
+  List<String> get horariosDisponiveis => _gradeHorariosPadrao
+      .where((hora) => !_horariosOcupados.contains(hora))
       .toList();
 
-  List<Agendamento> get historicoFinalizado => agendamentos
-      .where((a) => a.status == 'CANCELADO' || a.status == 'CONCLUIDO')
+  List<Agendamento> get agendamentosAtivos => _agendamentos
+      .where((a) =>
+          a.status.toUpperCase() != 'CANCELADO' &&
+          a.status.toUpperCase() != 'CONCLUIDO')
       .toList();
 
-  List<String> get horariosDisponiveis {
-    final base = (barbeiroSelecionado != null &&
-            barbeiroSelecionado!.horariosDisponiveis.isNotEmpty)
-        ? barbeiroSelecionado!.horariosDisponiveis
-        : _horariosPadrao;
+  List<Agendamento> get historicoFinalizado => _agendamentos
+      .where((a) =>
+          a.status.toUpperCase() == 'CANCELADO' ||
+          a.status.toUpperCase() == 'CONCLUIDO')
+      .toList();
 
-    final agora = DateTime.now();
-    final isHoje = dataSelecionada.year == agora.year &&
-        dataSelecionada.month == agora.month &&
-        dataSelecionada.day == agora.day;
-
-    return base.where((hora) {
-      if (horariosOcupados.contains(hora)) return false;
-
-      if (isHoje) {
-        final partes = hora.split(':');
-        if (partes.length == 2) {
-          final h = int.tryParse(partes[0]) ?? 0;
-          final m = int.tryParse(partes[1]) ?? 0;
-          final slot = DateTime(agora.year, agora.month, agora.day, h, m);
-          if (slot.isBefore(agora)) return false;
-        }
-      }
-      return true;
-    }).toList();
-  }
-
-  Future<void> selecionarBarbeiro(Barbeiro? barbeiro) async {
-    barbeiroSelecionado = barbeiro;
-    horarioSelecionado = null;
-    notifyListeners();
-    await carregarHorariosOcupados();
-  }
-
-  void selecionarServico(Servico? servico) {
-    servicoSelecionado = servico;
+  void limparSelecao() {
+    _barbeiroSelecionado = null;
+    _servicoSelecionado = null;
+    _dataSelecionada = DateTime.now();
+    _horarioSelecionado = null;
+    _barbeiroIdSelecionado = null;
+    _horariosOcupados = [];
+    _erro = null;
     notifyListeners();
   }
 
-  Future<void> selecionarData(DateTime novaData) async {
-    dataSelecionada = novaData;
-    horarioSelecionado = null;
+  Future<void> selecionarBarbeiro(Barbeiro barbeiro) async {
+    _barbeiroSelecionado = barbeiro;
+    _barbeiroIdSelecionado = barbeiro.id;
+    _horarioSelecionado = null;
     notifyListeners();
-    await carregarHorariosOcupados();
+    await buscarHorariosOcupados(barbeiro.id, _dataSelecionada);
   }
 
-  void selecionarHorario(String? horario) {
-    horarioSelecionado = horario;
+  void selecionarServico(Servico servico) {
+    _servicoSelecionado = servico;
     notifyListeners();
   }
 
-  Future<void> carregarHorariosOcupados() async {
-    if (barbeiroSelecionado == null) {
-      horariosOcupados = [];
-      notifyListeners();
-      return;
+  Future<void> selecionarData(DateTime novaData, {String? barbeiroId}) async {
+    _dataSelecionada = novaData;
+    _horarioSelecionado = null;
+    final idAlvo = barbeiroId ?? _barbeiroSelecionado?.id ?? _barbeiroIdSelecionado;
+    notifyListeners();
+
+    if (idAlvo != null && idAlvo.isNotEmpty) {
+      await buscarHorariosOcupados(idAlvo, novaData);
     }
+  }
 
-    isLoadingHorarios = true;
+  void selecionarHorario(String horario) {
+    _horarioSelecionado = horario;
+    notifyListeners();
+  }
+
+  Future<void> buscarHorariosOcupados(String barbeiroId, DateTime data) async {
+    _barbeiroIdSelecionado = barbeiroId;
+    _isLoadingHorarios = true;
     notifyListeners();
 
     try {
-      horariosOcupados = await _repository.buscarHorariosOcupados(
-        barbeiroSelecionado!.id,
-        dataSelecionada,
-      );
+      _horariosOcupados =
+          await _repository.buscarHorariosOcupados(barbeiroId, data);
     } catch (_) {
-      horariosOcupados = [];
+      _horariosOcupados = [];
     } finally {
-      isLoadingHorarios = false;
+      _isLoadingHorarios = false;
       notifyListeners();
     }
   }
@@ -120,115 +121,168 @@ class AgendamentoViewModel extends ChangeNotifier {
     String? clienteNome,
     String? observacoes,
   }) async {
-    if (barbeiroSelecionado == null ||
-        servicoSelecionado == null ||
-        horarioSelecionado == null) {
-      erro = 'Selecione barbeiro, serviço, data e horário antes de confirmar.';
+    final barbeiro = _barbeiroSelecionado;
+    final servico = _servicoSelecionado;
+    final horario = _horarioSelecionado;
+
+    if (barbeiro == null || servico == null || horario == null) {
+      _erro = 'Selecione barbeiro, serviço, data e horário.';
       notifyListeners();
       return null;
     }
 
-    isLoading = true;
-    erro = null;
+    _isLoading = true;
+    _erro = null;
     notifyListeners();
 
     try {
-      final partesHora = horarioSelecionado!.split(':');
-      final dataHoraFinal = DateTime(
-        dataSelecionada.year,
-        dataSelecionada.month,
-        dataSelecionada.day,
-        int.parse(partesHora[0]),
-        int.parse(partesHora[1]),
+      final partesHora = horario.split(':');
+      final hora = int.tryParse(partesHora.first) ?? 9;
+      final minuto =
+          partesHora.length > 1 ? (int.tryParse(partesHora[1]) ?? 0) : 0;
+
+      final dataHoraAgendada = DateTime(
+        _dataSelecionada.year,
+        _dataSelecionada.month,
+        _dataSelecionada.day,
+        hora,
+        minuto,
       );
 
       final novo = Agendamento(
         clienteId: clienteId,
         clienteNome: clienteNome,
-        barbeiroId: barbeiroSelecionado!.id,
-        barbeiroNome: barbeiroSelecionado!.nome,
-        servicoId: servicoSelecionado!.id,
-        servicoNome: servicoSelecionado!.nome,
-        valorTotal: servicoSelecionado!.preco,
-        dataHora: dataHoraFinal,
-        observacoes: observacoes?.trim(),
+        barbeiroId: barbeiro.id,
+        barbeiroNome: barbeiro.nome,
+        servicoId: servico.id,
+        servicoNome: servico.nome,
+        valorTotal: servico.preco,
+        dataHora: dataHoraAgendada,
+        status: 'AGENDADO',
+        pago: false,
+        observacoes:
+            observacoes?.trim().isEmpty == true ? null : observacoes?.trim(),
       );
 
       final criado = await _repository.criarAgendamento(novo);
-
-      // Garante nomes legíveis na lista local mesmo que o backend retorne apenas IDs
-      final criadoCompleto = criado.copyWith(
-        clienteNome: criado.clienteNome ?? clienteNome,
-        barbeiroNome: criado.barbeiroNome ?? barbeiroSelecionado!.nome,
-        servicoNome: criado.servicoNome ?? servicoSelecionado!.nome,
-        valorTotal: criado.valorTotal > 0
-            ? criado.valorTotal
-            : servicoSelecionado!.preco,
-      );
-
-      agendamentos.insert(0, criadoCompleto);
-      limparSelecao(notificar: false);
-      return criadoCompleto;
+      _agendamentos = [criado, ..._agendamentos];
+      _agendamentos.sort((a, b) => b.dataHora.compareTo(a.dataHora));
+      _isLoading = false;
+      notifyListeners();
+      return criado;
     } catch (e) {
-      erro = e.toString().replaceFirst('Exception: ', '');
+      _erro = e.toString().replaceFirst('Exception: ', '');
+      _isLoading = false;
+      notifyListeners();
       return null;
-    } finally {
-      isLoading = false;
-      notifyListeners();
     }
   }
 
-  Future<void> carregarAgendamentosCliente(int clienteId) async {
-    isLoading = true;
-    erro = null;
+  Future<void> carregarAgendamentosCliente(
+    int clienteId, {
+    String? clienteNome,
+    List<Pagamento> pagamentos = const [],
+  }) async {
+    _isLoading = true;
+    _erro = null;
     notifyListeners();
 
     try {
-      agendamentos = await _repository.listarPorCliente(clienteId);
+      final lista = await _repository.listarPorCliente(
+        clienteId,
+        clienteNome: clienteNome,
+      );
+      _agendamentos = _aplicarStatusPagamentos(lista, pagamentos);
     } catch (e) {
-      erro = e.toString().replaceFirst('Exception: ', '');
+      _erro = e.toString().replaceFirst('Exception: ', '');
     } finally {
-      isLoading = false;
+      _isLoading = false;
       notifyListeners();
     }
   }
 
-  Future<bool> cancelarAgendamento(int agendamentoId) async {
-    isLoading = true;
-    erro = null;
+  void sincronizarPagamentos(List<Pagamento> pagamentos) {
+    if (_agendamentos.isEmpty) return;
+    _agendamentos = _aplicarStatusPagamentos(_agendamentos, pagamentos);
+    notifyListeners();
+  }
+
+  void marcarComoPago(int? agendamentoId) {
+    if (agendamentoId == null) return;
+    var alterou = false;
+
+    _agendamentos = _agendamentos.map((item) {
+      if (item.id == agendamentoId) {
+        alterou = true;
+        return item.copyWith(pago: true);
+      }
+      return item;
+    }).toList();
+
+    if (alterou) {
+      notifyListeners();
+    }
+  }
+
+  Future<bool> criarAgendamento(Agendamento novo) async {
+    _isLoading = true;
+    _erro = null;
     notifyListeners();
 
     try {
-      await _repository.cancelarAgendamento(agendamentoId);
-      final idx = agendamentos.indexWhere((a) => a.id == agendamentoId);
-      if (idx != -1) {
-        agendamentos[idx] = agendamentos[idx].copyWith(status: 'CANCELADO');
-      }
+      final criado = await _repository.criarAgendamento(novo);
+      _agendamentos = [criado, ..._agendamentos];
+      _agendamentos.sort((a, b) => b.dataHora.compareTo(a.dataHora));
+      _isLoading = false;
+      notifyListeners();
       return true;
     } catch (e) {
-      erro = e.toString().replaceFirst('Exception: ', '');
+      _erro = e.toString().replaceFirst('Exception: ', '');
+      _isLoading = false;
+      notifyListeners();
       return false;
-    } finally {
-      isLoading = false;
-      notifyListeners();
     }
   }
 
-  void marcarComoPagoLocal(int agendamentoId) {
-    final idx = agendamentos.indexWhere((a) => a.id == agendamentoId);
-    if (idx != -1) {
-      agendamentos[idx] = agendamentos[idx].copyWith(pago: true);
+  Future<bool> cancelarAgendamento(int id) async {
+    _isLoading = true;
+    _erro = null;
+    notifyListeners();
+
+    try {
+      final atualizado = await _repository.cancelarAgendamento(id);
+      _agendamentos = _agendamentos
+          .map((a) => a.id == id ? atualizado.copyWith(pago: a.pago) : a)
+          .toList();
+      _isLoading = false;
       notifyListeners();
+      return true;
+    } catch (e) {
+      _erro = e.toString().replaceFirst('Exception: ', '');
+      _isLoading = false;
+      notifyListeners();
+      return false;
     }
   }
 
-  void limparSelecao({bool notificar = true}) {
-    barbeiroSelecionado = null;
-    servicoSelecionado = null;
-    dataSelecionada = DateTime.now();
-    horarioSelecionado = null;
-    horariosOcupados = [];
-    erro = null;
-    if (notificar) notifyListeners();
+  List<Agendamento> _aplicarStatusPagamentos(
+    List<Agendamento> lista,
+    List<Pagamento> pagamentos,
+  ) {
+    final idsPagos = <int>{};
+    for (final p in pagamentos) {
+      final statusUpper = p.status.trim().toUpperCase();
+      final estaPago = statusUpper == 'PAGO' || statusUpper.isEmpty;
+      final agId = p.agendamentoId;
+      if (estaPago && agId != null) {
+        idsPagos.add(agId);
+      }
+    }
+
+    return lista.map((a) {
+      final idAtual = a.id;
+      final jaPago = a.pago || (idAtual != null && idsPagos.contains(idAtual));
+      return jaPago == a.pago ? a : a.copyWith(pago: jaPago);
+    }).toList();
   }
 }

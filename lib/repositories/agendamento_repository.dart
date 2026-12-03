@@ -7,8 +7,14 @@ class AgendamentoRepository {
   AgendamentoRepository({AgendamentoService? service})
       : _service = service ?? AgendamentoService();
 
-  Future<List<Agendamento>> listarPorCliente(int clienteId) async {
-    final lista = await _service.listarPorCliente(clienteId);
+  Future<List<Agendamento>> listarPorCliente(
+    int clienteId, {
+    String? clienteNome,
+  }) async {
+    final lista = await _service.listarPorCliente(
+      clienteId,
+      clienteNome: clienteNome,
+    );
     lista.sort((a, b) => b.dataHora.compareTo(a.dataHora));
     return lista;
   }

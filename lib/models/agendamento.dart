@@ -55,12 +55,13 @@ class Agendamento {
         ? json['servico'] as Map<String, dynamic>
         : null;
 
-    final rawClienteId = json['clienteId'] ?? clienteObj?['id'] ?? 0;
+    final rawClienteId =
+        json['idCliente'] ?? json['clienteId'] ?? clienteObj?['id'] ?? 0;
     final parsedClienteId = rawClienteId is int
         ? rawClienteId
         : int.tryParse(rawClienteId.toString()) ?? 0;
 
-    final rawId = json['id'];
+    final rawId = json['idAgendamento'] ?? json['id'];
     final parsedId = rawId == null
         ? null
         : (rawId is int ? rawId : int.tryParse(rawId.toString()));
@@ -73,20 +74,34 @@ class Agendamento {
     return Agendamento(
       id: parsedId,
       clienteId: parsedClienteId,
-      clienteNome: json['clienteNome'] as String? ??
-          clienteObj?['nome'] as String?,
-      barbeiroId: (json['barbeiroId'] ?? barbeiroObj?['id'] ?? '').toString(),
-      barbeiroNome: json['barbeiroNome'] as String? ??
-          barbeiroObj?['nome'] as String?,
-      servicoId: (json['servicoId'] ?? servicoObj?['id'] ?? '').toString(),
-      servicoNome: json['servicoNome'] as String? ??
-          servicoObj?['nome'] as String?,
+      clienteNome: (json['nomeCliente'] ??
+              json['clienteNome'] ??
+              clienteObj?['nome'])
+          ?.toString(),
+      barbeiroId: (json['idBarbeiro'] ??
+              json['barbeiroId'] ??
+              barbeiroObj?['id'] ??
+              '')
+          .toString(),
+      barbeiroNome: (json['nomeBarbeiro'] ??
+              json['barbeiroNome'] ??
+              barbeiroObj?['nome'])
+          ?.toString(),
+      servicoId: (json['idServico'] ??
+              json['servicoId'] ??
+              servicoObj?['id'] ??
+              '')
+          .toString(),
+      servicoNome: (json['nomeServico'] ??
+              json['servicoNome'] ??
+              servicoObj?['nome'])
+          ?.toString(),
       valorTotal: (rawValor as num?)?.toDouble() ?? 0.0,
       dataHora: _parseDataHora(json),
       status: (json['status'] as String? ?? 'AGENDADO').toUpperCase(),
       pago: json['pago'] as bool? ??
           (json['statusPagamento']?.toString().toUpperCase() == 'PAGO'),
-      observacoes: json['observacoes'] as String?,
+      observacoes: json['observacoes']?.toString(),
     );
   }
 
@@ -98,7 +113,7 @@ class Agendamento {
     }
 
     final dataStr = json['data']?.toString();
-    final horaStr = json['horario']?.toString() ?? '09:00';
+    final horaStr = json['horario']?.toString() ?? '09:00:00';
     if (dataStr != null) {
       final combined = DateTime.tryParse('${dataStr}T$horaStr');
       if (combined != null) return combined;
@@ -111,16 +126,17 @@ class Agendamento {
     final barbId = int.tryParse(barbeiroId) ?? barbeiroId;
     final servId = int.tryParse(servicoId) ?? servicoId;
 
+    final dataStr =
+        '${dataHora.year}-${dataHora.month.toString().padLeft(2, '0')}-${dataHora.day.toString().padLeft(2, '0')}';
+    final horarioStr =
+        '${dataHora.hour.toString().padLeft(2, '0')}:${dataHora.minute.toString().padLeft(2, '0')}:00';
+
     return {
-      if (id != null) 'id': id,
-      'clienteId': clienteId,
-      'barbeiroId': barbId,
-      'servicoId': servId,
-      'dataHora': dataHora.toIso8601String(),
-      'valorTotal': valorTotal,
-      'status': status,
-      if (observacoes != null && observacoes!.isNotEmpty)
-        'observacoes': observacoes,
+      'data': dataStr,
+      'horario': horarioStr,
+      'idCliente': clienteId,
+      'idBarbeiro': barbId,
+      'idServico': servId,
     };
   }
 

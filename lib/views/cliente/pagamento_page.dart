@@ -41,9 +41,10 @@ class _PagamentoPageState extends State<PagamentoPage> {
         context.read<PagamentoViewModel>().limparEstado();
         final usuario = context.read<AuthViewModel>().usuarioLogado;
         if (_agendamentoSelecionado == null && usuario?.id != null) {
-          context
-              .read<AgendamentoViewModel>()
-              .carregarAgendamentosCliente(usuario!.id!);
+          context.read<AgendamentoViewModel>().carregarAgendamentosCliente(
+                usuario!.id!,
+                clienteNome: usuario.nome,
+              );
         }
       });
     }
@@ -105,7 +106,7 @@ class _PagamentoPageState extends State<PagamentoPage> {
     }
 
     if (_agendamentoSelecionado!.id != null) {
-      agendamentoVm.marcarComoPagoLocal(_agendamentoSelecionado!.id!);
+      agendamentoVm.marcarComoPago(_agendamentoSelecionado!.id!);
     }
 
     await showDialog<void>(

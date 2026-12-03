@@ -33,4 +33,20 @@ class BarbeiroRepository {
     await _service.atualizarHorarios(barbeiroId, horarios);
     _cache.invalidate(_cacheKeyBarbeiros);
   }
+
+  Future<Barbeiro> cadastrarBarbeiro({
+    required String nome,
+    required String email,
+    required String telefone,
+    required String senha,
+  }) async {
+    final novo = await _service.cadastrarBarbeiro(
+      nome: nome,
+      email: email,
+      telefone: telefone,
+      senha: senha,
+    );
+    _cache.invalidate(_cacheKeyBarbeiros);
+    return novo;
+  }
 }

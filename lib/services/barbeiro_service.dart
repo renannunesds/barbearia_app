@@ -29,13 +29,27 @@ class BarbeiroService {
     DateTime data,
   ) async {
     final dataFormatada = data.toIso8601String().split('T').first;
-    final response = await _apiClient.get('/barbeiros/$barbeiroId/agenda?data=$dataFormatada');
+    final response = await _apiClient.get('/agendamentos?size=100');
+
     if (response.statusCode != 200) {
       throw Exception('Erro ao carregar agenda (${response.statusCode}): ${response.body}');
     }
-    return ApiClient.extractHateoasList(response.body)
+
+    final lista = ApiClient.extractHateoasList(response.body)
         .map((item) => Map<String, dynamic>.from(item as Map))
         .toList();
+
+    return lista.where((item) {
+      final idBarbeiroItem =
+          item['barbeiroId']?.toString() ?? item['barbeiro']?['id']?.toString();
+      final dataItem =
+          (item['dataHora'] ?? item['dataAgendamento'] ?? item['data'] ?? '').toString();
+
+      final mesmoBarbeiro = idBarbeiroItem == barbeiroId;
+      final mesmaData = dataItem.isEmpty || dataItem.startsWith(dataFormatada);
+
+      return mesmoBarbeiro && mesmaData;
+    }).toList();
   }
 
   Future<void> atualizarHorarios(String barbeiroId, List<String> horarios) async {
@@ -45,5 +59,25 @@ class BarbeiroService {
     if (response.statusCode != 200 && response.statusCode != 204) {
       throw Exception('Erro ao atualizar horários (${response.statusCode}): ${response.body}');
     }
+  }
+
+  Future<Barbeiro> cadastrarBarbeiro({
+    required String nome,
+    required String email,
+    required String telefone,
+    required String senha,
+  }) async {
+    final response = await _apiClient.post('/barbeiros', {
+      'nome': nome,
+      'email': email,
+      'telefone': telefone,
+      'senha': senha,
+    });
+
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw Exception('Erro ao cadastrar barbeiro (${response.statusCode}): ${response.body}');
+    }
+
+    return Barbeiro.fromJson(ApiClient.decodeObject(response.body));
   }
 }

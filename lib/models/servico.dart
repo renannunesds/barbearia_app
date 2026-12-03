@@ -13,9 +13,9 @@ class Servico {
 
   factory Servico.fromJson(Map<String, dynamic> json) {
     return Servico(
-      id: json['id'].toString(),
+      id: (json['id'] ?? json['idItem'] ?? '').toString(),
       nome: json['nome'] ?? '',
-      preco: (json['preco'] as num?)?.toDouble() ?? 0,
+      preco: (json['valor'] ?? json['preco'] ?? 0).toDouble(),
       duracaoMinutos: (json['duracaoMinutos'] as num?)?.toInt() ?? 30,
     );
   }

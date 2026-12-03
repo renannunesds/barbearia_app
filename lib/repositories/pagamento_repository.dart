@@ -11,10 +11,6 @@ class PagamentoRepository {
     return _service.listarPorCliente(clienteId);
   }
 
-  Future<Pagamento?> buscarPorAgendamento(int agendamentoId) {
-    return _service.buscarPorAgendamento(agendamentoId);
-  }
-
   Future<Pagamento> registrarPagamento(Pagamento pagamento) {
     return _service.registrarPagamento(pagamento);
   }

@@ -21,7 +21,10 @@ class AgendamentoService {
     throw Exception('Erro ao buscar agendamentos (HTTP ${response.statusCode}).');
   }
 
-  Future<List<Agendamento>> listarPorCliente(int clienteId) async {
+  Future<List<Agendamento>> listarPorCliente(
+    int clienteId, {
+    String? clienteNome,
+  }) async {
     final response = await _apiClient.get('$_endpoint/cliente/$clienteId');
     if (response.statusCode == 200) {
       final lista = ApiClient.extractHateoasList(response.body);
@@ -33,7 +36,14 @@ class AgendamentoService {
     // Fallback: caso o backend exponha apenas GET /agendamentos
     if (response.statusCode == 404) {
       final todos = await listarTodos();
-      return todos.where((a) => a.clienteId == clienteId).toList();
+      return todos.where((a) {
+        if (a.clienteId != 0) return a.clienteId == clienteId;
+        if (clienteNome != null && a.clienteNome != null) {
+          return a.clienteNome!.trim().toLowerCase() ==
+              clienteNome.trim().toLowerCase();
+        }
+        return false;
+      }).toList();
     }
 
     throw Exception(
