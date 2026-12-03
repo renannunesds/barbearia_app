@@ -109,7 +109,9 @@ class Agendamento {
     final rawDataHora = json['dataHora'] ?? json['dataAgendamento'];
     if (rawDataHora != null) {
       final parsed = DateTime.tryParse(rawDataHora.toString());
-      if (parsed != null) return parsed;
+      if (parsed != null) {
+        return parsed.isUtc ? parsed.toLocal() : parsed;
+      }
     }
 
     final dataStr = json['data']?.toString();

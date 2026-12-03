@@ -11,14 +11,25 @@ class PerfilViewModel extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get erro => _erro;
 
-  Future<Usuario?> atualizarPerfil(Usuario usuario) async {
+  Future<Usuario?> atualizarPerfil(
+    Usuario usuario, {
+    List<int> servicos = const [],
+  }) async {
     if (usuario.id == null) return null;
     _isLoading = true;
     _erro = null;
     notifyListeners();
 
     try {
-      final atualizado = await _service.atualizarCliente(usuario.id!, usuario);
+      final isBarbeiro = usuario.perfil.toUpperCase() == 'BARBEIRO';
+      final atualizado = isBarbeiro
+          ? await _service.atualizarBarbeiro(
+              usuario.id!,
+              usuario,
+              servicos: servicos,
+            )
+          : await _service.atualizarCliente(usuario.id!, usuario);
+
       _isLoading = false;
       notifyListeners();
       return atualizado;

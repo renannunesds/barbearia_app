@@ -30,21 +30,29 @@ class BarbeiroViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> carregarAgenda(String barbeiroId, {DateTime? data}) async {
-    if (data != null) dataSelecionada = data;
-    isLoading = true;
-    erro = null;
-    notifyListeners();
+  Future<void> carregarAgenda(
+  String barbeiroId, {
+  DateTime? data,
+  String? barbeiroNome,
+}) async {
+  if (data != null) dataSelecionada = data;
+  isLoading = true;
+  erro = null;
+  notifyListeners();
 
-    try {
-      agendaDoDia = await _repository.buscarAgenda(barbeiroId, dataSelecionada);
-    } catch (e) {
-      erro = 'Erro ao carregar agenda: $e';
-    } finally {
-      isLoading = false;
-      notifyListeners();
-    }
+  try {
+    agendaDoDia = await _repository.buscarAgenda(
+      barbeiroId,
+      dataSelecionada,
+      barbeiroNome: barbeiroNome,
+    );
+  } catch (e) {
+    erro = 'Erro ao carregar agenda: $e';
+  } finally {
+    isLoading = false;
+    notifyListeners();
   }
+}
 
   Future<bool> atualizarHorarios(String barbeiroId, List<String> horarios) async {
     try {
@@ -63,6 +71,7 @@ class BarbeiroViewModel extends ChangeNotifier {
     required String email,
     required String telefone,
     required String senha,
+    required List<int> servicos,
   }) async {
     isLoading = true;
     erro = null;
@@ -74,6 +83,7 @@ class BarbeiroViewModel extends ChangeNotifier {
         email: email,
         telefone: telefone,
         senha: senha,
+        servicos: servicos,
       );
       await carregarBarbeiros(forceRefresh: true);
       return true;
@@ -83,6 +93,30 @@ class BarbeiroViewModel extends ChangeNotifier {
     } finally {
       isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<bool> alternarStatusBarbeiro(String id, bool ativar) async {
+    try {
+      await _repository.alterarStatusBarbeiro(id, ativar);
+      await carregarBarbeiros(forceRefresh: true);
+      return true;
+    } catch (e) {
+      erro = 'Erro ao alterar status do barbeiro: $e';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> excluirBarbeiro(String id) async {
+    try {
+      await _repository.excluirBarbeiro(id);
+      await carregarBarbeiros(forceRefresh: true);
+      return true;
+    } catch (e) {
+      erro = 'Erro ao excluir barbeiro: $e';
+      notifyListeners();
+      return false;
     }
   }
 }

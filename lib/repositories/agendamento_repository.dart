@@ -21,16 +21,21 @@ class AgendamentoRepository {
 
   Future<List<String>> buscarHorariosOcupados(
     String barbeiroId,
-    DateTime data,
-  ) {
-    return _service.buscarHorariosOcupados(barbeiroId, data);
+    DateTime data, {
+    String? barbeiroNome,
+  }) {
+    return _service.buscarHorariosOcupados(
+      barbeiroId,
+      data,
+      barbeiroNome: barbeiroNome,
+    );
   }
 
   Future<Agendamento> criarAgendamento(Agendamento agendamento) {
     return _service.criarAgendamento(agendamento);
   }
 
-  Future<Agendamento> cancelarAgendamento(int id) {
+  Future<void> cancelarAgendamento(int id) {
     return _service.cancelarAgendamento(id);
   }
 }

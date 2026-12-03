@@ -71,6 +71,15 @@ class _NovoAgendamentoPageState extends State<NovoAgendamentoPage> {
 
     if (!_formKey.currentState!.validate()) return;
 
+    if (agendamentoVm.servicosSelecionados.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Selecione pelo menos um serviço para continuar.'),
+        ),
+      );
+      return;
+    }
+
     if (agendamentoVm.horarioSelecionado == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -148,6 +157,27 @@ class _NovoAgendamentoPageState extends State<NovoAgendamentoPage> {
     final servicosDisponiveis = catalogoVm.servicos;
     final carregandoDados = barbeiroVm.isLoading || catalogoVm.isLoading;
 
+    final barbeiroSelecionado = agendamentoVm.barbeiroSelecionado;
+    final servicosDoBarbeiro = barbeiroSelecionado == null
+        ? <Servico>[]
+        : servicosDisponiveis.where((s) {
+            if (barbeiroSelecionado.servicos.isNotEmpty) {
+              return barbeiroSelecionado.servicos.any(
+                (nome) =>
+                    nome.trim().toLowerCase() == s.nome.trim().toLowerCase(),
+              );
+            }
+            if (s.barbeiroId == null && s.barbeiroNome == null) {
+              return true;
+            }
+            final bateId =
+                s.barbeiroId != null && s.barbeiroId == barbeiroSelecionado.id;
+            final bateNome = s.barbeiroNome != null &&
+                s.barbeiroNome!.trim().toLowerCase() ==
+                    barbeiroSelecionado.nome.trim().toLowerCase();
+            return bateId || bateNome;
+          }).toList();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Novo Agendamento'),
@@ -200,7 +230,8 @@ class _NovoAgendamentoPageState extends State<NovoAgendamentoPage> {
                     ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
-                      key: ValueKey('barbeiro_${agendamentoVm.barbeiroSelecionado?.id}'),
+                      key: ValueKey(
+                          'barbeiro_${agendamentoVm.barbeiroSelecionado?.id}'),
                       initialValue: agendamentoVm.barbeiroSelecionado?.id,
                       decoration: const InputDecoration(
                         labelText: 'Barbeiro',
@@ -229,39 +260,43 @@ class _NovoAgendamentoPageState extends State<NovoAgendamentoPage> {
                     ),
                     const SizedBox(height: 20),
                     const Text(
-                      '2. Escolha o Serviço',
+                      '2. Escolha os Serviços',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      key: ValueKey('servico_${agendamentoVm.servicoSelecionado?.id}'),
-                      initialValue: agendamentoVm.servicoSelecionado?.id,
-                      decoration: const InputDecoration(
-                        labelText: 'Serviço',
-                        prefixIcon: Icon(Icons.content_cut),
-                        border: OutlineInputBorder(),
+                    if (barbeiroSelecionado == null)
+                      const Text(
+                        'Selecione um barbeiro acima para visualizar os serviços.',
+                        style: TextStyle(color: Colors.grey),
+                      )
+                    else if (servicosDoBarbeiro.isEmpty)
+                      const Text(
+                        'Nenhum serviço vinculado a este barbeiro.',
+                        style: TextStyle(color: Colors.redAccent),
+                      )
+                    else
+                      Card(
+                        margin: EdgeInsets.zero,
+                        child: Column(
+                          children: servicosDoBarbeiro.map((Servico servico) {
+                            final marcado = agendamentoVm.servicosSelecionados
+                                .any((s) => s.id == servico.id);
+                            return CheckboxListTile(
+                              value: marcado,
+                              onChanged: (_) =>
+                                  agendamentoVm.alternarServico(servico),
+                              title: Text(servico.nome),
+                              subtitle: Text(
+                                'R\$ ${servico.preco.toStringAsFixed(2)} • ${servico.duracaoMinutos} min',
+                              ),
+                              controlAffinity: ListTileControlAffinity.leading,
+                            );
+                          }).toList(),
+                        ),
                       ),
-                      items: servicosDisponiveis.map((Servico servico) {
-                        return DropdownMenuItem<String>(
-                          value: servico.id,
-                          child: Text(
-                            '${servico.nome} • R\$ ${servico.preco.toStringAsFixed(2)} (${servico.duracaoMinutos} min)',
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (id) {
-                        if (id == null) return;
-                        final selecionado = servicosDisponiveis.firstWhere(
-                          (s) => s.id == id,
-                        );
-                        agendamentoVm.selecionarServico(selecionado);
-                      },
-                      validator: (value) =>
-                          value == null ? 'Selecione um serviço' : null,
-                    ),
                     const SizedBox(height: 20),
                     const Text(
                       '3. Data e Horário',
@@ -323,7 +358,7 @@ class _NovoAgendamentoPageState extends State<NovoAgendamentoPage> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    if (agendamentoVm.servicoSelecionado != null)
+                    if (agendamentoVm.servicosSelecionados.isNotEmpty)
                       Card(
                         child: Padding(
                           padding: const EdgeInsets.all(16),
@@ -339,7 +374,7 @@ class _NovoAgendamentoPageState extends State<NovoAgendamentoPage> {
                                 'Barbeiro: ${agendamentoVm.barbeiroSelecionado?.nome ?? 'Não selecionado'}',
                               ),
                               Text(
-                                'Serviço: ${agendamentoVm.servicoSelecionado!.nome}',
+                                'Serviços: ${agendamentoVm.servicosSelecionados.map((s) => s.nome).join(', ')}',
                               ),
                               Text(
                                 'Data/Hora: ${_formatarData(agendamentoVm.dataSelecionada)}'
@@ -347,7 +382,7 @@ class _NovoAgendamentoPageState extends State<NovoAgendamentoPage> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Total: R\$ ${agendamentoVm.servicoSelecionado!.preco.toStringAsFixed(2)}',
+                                'Total: R\$ ${agendamentoVm.valorTotalSelecionado.toStringAsFixed(2)}',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,

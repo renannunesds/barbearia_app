@@ -18,4 +18,25 @@ class UsuarioService {
       throw Exception('Erro ao excluir conta (${response.statusCode})');
     }
   }
+
+  Future<Usuario> atualizarBarbeiro(
+    int id,
+    Usuario usuario, {
+    List<int> servicos = const [],
+  }) async {
+    final body = {
+      'nome': usuario.nome,
+      'email': usuario.email,
+      'telefone': usuario.telefone,
+      'senha': usuario.senha,
+      'servicos': servicos,
+      'ativo': true,
+    };
+
+    final response = await _client.put('/barbeiros/$id', body);
+    if (response.statusCode == 200) {
+      return Usuario.fromJson(ApiClient.decodeObject(response.body), perfil: 'BARBEIRO');
+    }
+    throw Exception('Erro ao atualizar perfil (${response.statusCode}): ${response.body}');
+  }
 }

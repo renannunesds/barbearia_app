@@ -19,11 +19,12 @@ class Produto {
 
   factory Produto.fromJson(Map<String, dynamic> json) {
     return Produto(
-      id: json['id'].toString(),
+      id: (json['id'] ?? json['idItem'] ?? json['idProduto'] ?? '').toString(),
       nome: json['nome'] ?? '',
       descricao: json['descricao'],
-      preco: (json['preco'] as num?)?.toDouble() ?? 0.0,
-      estoque: (json['estoque'] as num?)?.toInt() ?? 0,
+      preco: ((json['valor'] ?? json['preco'] ?? 0) as num).toDouble(),
+      estoque:
+          ((json['quantidadeEstoque'] ?? json['estoque'] ?? 0) as num).toInt(),
       imagemUrl: json['imagemUrl'] ?? json['imagem_url'],
       ativo: json['ativo'] ?? true,
     );
@@ -31,13 +32,10 @@ class Produto {
 
   Map<String, dynamic> toJson() {
     return {
-      if (id.isNotEmpty) 'id': int.tryParse(id) ?? id,
       'nome': nome,
-      'descricao': descricao,
-      'preco': preco,
-      'estoque': estoque,
-      'imagemUrl': imagemUrl,
-      'ativo': ativo,
+      'descricao': descricao ?? '',
+      'valor': preco,
+      'quantidadeEstoque': estoque,
     };
   }
 

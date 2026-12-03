@@ -25,8 +25,16 @@ class BarbeiroRepository {
     return barbeiros;
   }
 
-  Future<List<Map<String, dynamic>>> buscarAgenda(String barbeiroId, DateTime data) {
-    return _service.buscarAgenda(barbeiroId, data);
+  Future<List<Map<String, dynamic>>> buscarAgenda(
+    String barbeiroId,
+    DateTime data, {
+    String? barbeiroNome,
+  }) {
+    return _service.buscarAgenda(
+      barbeiroId,
+      data,
+      barbeiroNome: barbeiroNome,
+    );
   }
 
   Future<void> atualizarHorarios(String barbeiroId, List<String> horarios) async {
@@ -39,14 +47,26 @@ class BarbeiroRepository {
     required String email,
     required String telefone,
     required String senha,
+    required List<int> servicos,
   }) async {
     final novo = await _service.cadastrarBarbeiro(
       nome: nome,
       email: email,
       telefone: telefone,
       senha: senha,
+      servicos: servicos,
     );
     _cache.invalidate(_cacheKeyBarbeiros);
     return novo;
+  }
+
+  Future<void> alterarStatusBarbeiro(String id, bool ativar) async {
+    await _service.alterarStatusBarbeiro(id, ativar);
+    _cache.invalidate(_cacheKeyBarbeiros);
+  }
+
+  Future<void> excluirBarbeiro(String id) async {
+    await _service.excluirBarbeiro(id);
+    _cache.invalidate(_cacheKeyBarbeiros);
   }
 }

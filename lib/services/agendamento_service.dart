@@ -11,7 +11,7 @@ class AgendamentoService {
       : _apiClient = apiClient ?? ApiClient();
 
   Future<List<Agendamento>> listarTodos() async {
-    final response = await _apiClient.get(_endpoint);
+    final response = await _apiClient.get('$_endpoint?size=100');
     if (response.statusCode == 200) {
       final lista = ApiClient.extractHateoasList(response.body);
       return lista
@@ -53,16 +53,27 @@ class AgendamentoService {
 
   Future<List<String>> buscarHorariosOcupados(
     String barbeiroId,
-    DateTime data,
-  ) async {
+    DateTime data, {
+    String? barbeiroNome,
+  }) async {
     final todos = await listarTodos();
+    final idAlvo = barbeiroId.trim();
+    final nomeAlvo = barbeiroNome?.trim().toLowerCase();
+
     return todos
-        .where((a) =>
-            a.barbeiroId == barbeiroId &&
-            a.status != 'CANCELADO' &&
-            a.dataHora.year == data.year &&
-            a.dataHora.month == data.month &&
-            a.dataHora.day == data.day)
+        .where((a) {
+          final mesmoId = a.barbeiroId.trim() == idAlvo;
+          final mesmoNome = nomeAlvo != null &&
+              nomeAlvo.isNotEmpty &&
+              (a.barbeiroNome?.trim().toLowerCase() == nomeAlvo);
+
+          final naoCancelado = a.status.trim().toUpperCase() != 'CANCELADO';
+          final mesmaData = a.dataHora.year == data.year &&
+              a.dataHora.month == data.month &&
+              a.dataHora.day == data.day;
+
+          return (mesmoId || mesmoNome) && naoCancelado && mesmaData;
+        })
         .map((a) => a.horarioFormatado)
         .toList();
   }
@@ -73,23 +84,17 @@ class AgendamentoService {
       final data = ApiClient.decodeObject(response.body);
       return Agendamento.fromJson(data);
     }
-    if (response.statusCode == 409) {
+    if (response.statusCode == 400 || response.statusCode == 409) {
       throw Exception('Este horário já está ocupado para o barbeiro selecionado.');
     }
     throw Exception('Não foi possível criar o agendamento (HTTP ${response.statusCode}).');
   }
 
-  Future<Agendamento> cancelarAgendamento(int id) async {
-    var response = await _apiClient.patch('$_endpoint/$id/cancelar');
+  Future<void> cancelarAgendamento(int id) async {
+    final response = await _apiClient.delete('$_endpoint/$id');
 
-    // Fallback caso o endpoint seja PUT /agendamentos/{id}
-    if (response.statusCode == 404 || response.statusCode == 405) {
-      response = await _apiClient.put('$_endpoint/$id', {'status': 'CANCELADO'});
-    }
-
-    if (response.statusCode == 200) {
-      final data = ApiClient.decodeObject(response.body);
-      return Agendamento.fromJson(data);
+    if (response.statusCode == 200 || response.statusCode == 204) {
+      return;
     }
     throw Exception('Erro ao cancelar agendamento (HTTP ${response.statusCode}).');
   }

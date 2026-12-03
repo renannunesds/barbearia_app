@@ -4,6 +4,7 @@ import '../../core/app_routes.dart';
 import '../../models/agendamento.dart';
 import '../../viewmodels/agendamento_viewmodel.dart';
 import '../../viewmodels/auth_viewmodel.dart';
+import '../../viewmodels/catalogo_viewmodel.dart';
 import '../../viewmodels/pagamento_viewmodel.dart';
 
 class HistoricoPage extends StatefulWidget {
@@ -27,15 +28,21 @@ class _HistoricoPageState extends State<HistoricoPage> {
     final usuario = context.read<AuthViewModel>().usuarioLogado;
     if (usuario?.id == null) return;
 
+    final agendamentoVm = context.read<AgendamentoViewModel>();
+    final pagamentoVm = context.read<PagamentoViewModel>();
+    final catalogoVm = context.read<CatalogoViewModel>();
+
     await Future.wait([
-      context.read<AgendamentoViewModel>().carregarAgendamentosCliente(
-            usuario!.id!,
-            clienteNome: usuario.nome,
-          ),
-      context
-          .read<PagamentoViewModel>()
-          .carregarPagamentosCliente(usuario.id!),
+      agendamentoVm.carregarAgendamentosCliente(
+        usuario!.id!,
+        clienteNome: usuario.nome,
+      ),
+      pagamentoVm.carregarPagamentosCliente(usuario.id!),
+      if (catalogoVm.servicos.isEmpty) catalogoVm.carregarCatalogo(),
     ]);
+
+    if (!mounted) return;
+    agendamentoVm.sincronizarPagamentos(pagamentoVm.pagamentos);
   }
 
   Future<void> _confirmarCancelamento(Agendamento agendamento) async {
@@ -96,6 +103,19 @@ class _HistoricoPageState extends State<HistoricoPage> {
               icon: const Icon(Icons.refresh),
               tooltip: 'Atualizar',
               onPressed: _carregarDados,
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout),
+              tooltip: 'Sair',
+              onPressed: () async {
+                await context.read<AuthViewModel>().logout();
+                if (!context.mounted) return;
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  AppRoutes.login,
+                  (_) => false,
+                );
+              },
             ),
           ],
           bottom: const TabBar(
@@ -207,8 +227,25 @@ class _ListaAgendamentos extends StatelessWidget {
     }
   }
 
+  double _obterValorReal(Agendamento agendamento, CatalogoViewModel catalogoVm) {
+    if (agendamento.valorTotal > 0) return agendamento.valorTotal;
+
+    for (final servico in catalogoVm.servicos) {
+      final mesmoId = servico.id.toString() == agendamento.servicoId;
+      final mesmoNome = agendamento.servicoNome != null &&
+          servico.nome.trim().toLowerCase() ==
+              agendamento.servicoNome!.trim().toLowerCase();
+      if (mesmoId || mesmoNome) {
+        return servico.preco;
+      }
+    }
+    return 0.0;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final catalogoVm = context.watch<CatalogoViewModel>();
+
     if (itens.isEmpty) {
       return RefreshIndicator(
         onRefresh: onRefresh,
@@ -237,6 +274,7 @@ class _ListaAgendamentos extends StatelessWidget {
         itemBuilder: (context, index) {
           final item = itens[index];
           final corStatus = _corStatus(item.status);
+          final valorReal = _obterValorReal(item, catalogoVm);
 
           return Card(
             child: Padding(
@@ -303,7 +341,7 @@ class _ListaAgendamentos extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'R\$ ${item.valorTotal.toStringAsFixed(2)}',
+                        'R\$ ${valorReal.toStringAsFixed(2)}',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,

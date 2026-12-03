@@ -5,6 +5,7 @@ import '../../core/app_routes.dart';
 import '../../models/agendamento.dart';
 import '../../viewmodels/agendamento_viewmodel.dart';
 import '../../viewmodels/auth_viewmodel.dart';
+import '../../viewmodels/catalogo_viewmodel.dart';
 import '../../viewmodels/pagamento_viewmodel.dart';
 
 class PagamentoPage extends StatefulWidget {
@@ -39,6 +40,12 @@ class _PagamentoPageState extends State<PagamentoPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         context.read<PagamentoViewModel>().limparEstado();
+
+        final catalogoVm = context.read<CatalogoViewModel>();
+        if (catalogoVm.servicos.isEmpty) {
+          catalogoVm.carregarCatalogo();
+        }
+
         final usuario = context.read<AuthViewModel>().usuarioLogado;
         if (_agendamentoSelecionado == null && usuario?.id != null) {
           context.read<AgendamentoViewModel>().carregarAgendamentosCliente(
@@ -62,10 +69,26 @@ class _PagamentoPageState extends State<PagamentoPage> {
   bool _isCartao(String metodo) =>
       metodo == 'CARTAO_CREDITO' || metodo == 'CARTAO_DEBITO';
 
+  double _obterValorReal(Agendamento agendamento, CatalogoViewModel catalogoVm) {
+    if (agendamento.valorTotal > 0) return agendamento.valorTotal;
+
+    for (final servico in catalogoVm.servicos) {
+      final mesmoId = servico.id.toString() == agendamento.servicoId;
+      final mesmoNome = agendamento.servicoNome != null &&
+          servico.nome.trim().toLowerCase() ==
+              agendamento.servicoNome!.trim().toLowerCase();
+      if (mesmoId || mesmoNome) {
+        return servico.preco;
+      }
+    }
+    return 0.0;
+  }
+
   Future<void> _finalizarPagamento() async {
     final usuario = context.read<AuthViewModel>().usuarioLogado;
     final pagamentoVm = context.read<PagamentoViewModel>();
     final agendamentoVm = context.read<AgendamentoViewModel>();
+    final catalogoVm = context.read<CatalogoViewModel>();
 
     if (usuario?.id == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -87,8 +110,12 @@ class _PagamentoPageState extends State<PagamentoPage> {
       if (!_cartaoFormKey.currentState!.validate()) return;
     }
 
+    final valorReal = _obterValorReal(_agendamentoSelecionado!, catalogoVm);
+    final agendamentoComValor =
+        _agendamentoSelecionado!.copyWith(valorTotal: valorReal);
+
     final comprovante = await pagamentoVm.processarPagamento(
-      agendamento: _agendamentoSelecionado!,
+      agendamento: agendamentoComValor,
       clienteId: usuario!.id!,
     );
 
@@ -152,6 +179,7 @@ class _PagamentoPageState extends State<PagamentoPage> {
   Widget build(BuildContext context) {
     final pagamentoVm = context.watch<PagamentoViewModel>();
     final agendamentoVm = context.watch<AgendamentoViewModel>();
+    final catalogoVm = context.watch<CatalogoViewModel>();
 
     final pendentes =
         agendamentoVm.agendamentos.where((a) => a.podePagar).toList();
@@ -202,10 +230,11 @@ class _PagamentoPageState extends State<PagamentoPage> {
                     border: OutlineInputBorder(),
                   ),
                   items: pendentes.map((ag) {
+                    final valorItem = _obterValorReal(ag, catalogoVm);
                     return DropdownMenuItem<int>(
                       value: ag.id,
                       child: Text(
-                        '${ag.servicoNome ?? 'Serviço'} - ${ag.dataFormatada} (R\$ ${ag.valorTotal.toStringAsFixed(2)})',
+                        '${ag.servicoNome ?? 'Serviço'} - ${ag.dataFormatada} (R\$ ${valorItem.toStringAsFixed(2)})',
                       ),
                     );
                   }).toList(),
@@ -251,7 +280,7 @@ class _PagamentoPageState extends State<PagamentoPage> {
                             style: TextStyle(fontSize: 16),
                           ),
                           Text(
-                            'R\$ ${_agendamentoSelecionado!.valorTotal.toStringAsFixed(2)}',
+                            'R\$ ${_obterValorReal(_agendamentoSelecionado!, catalogoVm).toStringAsFixed(2)}',
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.bold,

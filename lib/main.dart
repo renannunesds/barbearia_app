@@ -4,13 +4,16 @@ import 'core/app_routes.dart';
 import 'core/cache_service.dart';
 import 'repositories/agendamento_repository.dart';
 import 'repositories/auth_repository.dart';
+import 'repositories/venda_repository.dart';
 import 'services/auth_service.dart';
+import 'services/venda_service.dart';
 import 'viewmodels/agendamento_viewmodel.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/barbeiro_viewmodel.dart';
 import 'viewmodels/catalogo_viewmodel.dart';
 import 'viewmodels/pagamento_viewmodel.dart';
 import 'viewmodels/perfil_viewmodel.dart';
+import 'viewmodels/venda_viewmodel.dart';
 import 'views/auth/cadastro_page.dart';
 import 'views/auth/login_page.dart';
 import 'views/barbeiro/agenda_barbeiro_page.dart';
@@ -28,6 +31,8 @@ void main() {
   final authService = AuthService();
   final authRepository = AuthRepository(authService, cacheService);
   final agendamentoRepository = AgendamentoRepository();
+  final vendaService = VendaService();
+  final vendaRepository = VendaRepository(vendaService);
 
   runApp(
     MultiProvider(
@@ -40,6 +45,7 @@ void main() {
           create: (_) => AgendamentoViewModel(repository: agendamentoRepository),
         ),
         ChangeNotifierProvider(create: (_) => PagamentoViewModel()),
+        ChangeNotifierProvider(create: (_) => VendaViewModel(vendaRepository)),
       ],
       child: const BarbeariaApp(),
     ),

@@ -4,7 +4,7 @@ import '../models/usuario.dart';
 class AuthService {
   final ApiClient _client = ApiClient();
 
-  /// Busca o usuário pelo e-mail em /clientes ou /usuarios
+  /// Busca o usuário pelo e-mail em /clientes, /barbeiros ou /usuarios
   Future<Usuario> login(String email) async {
     final emailNormalizado = email.trim().toLowerCase();
 
@@ -20,7 +20,19 @@ class AuthService {
       }
     }
 
-    // 2. Tenta localizar nos usuários/funcionários cadastrados
+    // 2. Tenta localizar nos barbeiros cadastrados
+    final resBarbeiros = await _client.get('/barbeiros?size=100');
+    if (resBarbeiros.statusCode == 200) {
+      final lista = ApiClient.extractHateoasList(resBarbeiros.body);
+      for (final item in lista) {
+        final usuario = Usuario.fromJson(item, perfil: 'BARBEIRO');
+        if (usuario.email.toLowerCase() == emailNormalizado) {
+          return usuario;
+        }
+      }
+    }
+
+    // 3. Tenta localizar nos usuários/funcionários cadastrados
     final resUsuarios = await _client.get('/usuarios?size=100');
     if (resUsuarios.statusCode == 200) {
       final lista = ApiClient.extractHateoasList(resUsuarios.body);

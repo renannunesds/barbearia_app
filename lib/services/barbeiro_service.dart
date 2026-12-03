@@ -26,8 +26,9 @@ class BarbeiroService {
 
   Future<List<Map<String, dynamic>>> buscarAgenda(
     String barbeiroId,
-    DateTime data,
-  ) async {
+    DateTime data, {
+    String? barbeiroNome,
+  }) async {
     final dataFormatada = data.toIso8601String().split('T').first;
     final response = await _apiClient.get('/agendamentos?size=100');
 
@@ -42,16 +43,22 @@ class BarbeiroService {
     return lista.where((item) {
       final idBarbeiroItem =
           item['barbeiroId']?.toString() ?? item['barbeiro']?['id']?.toString();
+      final nomeBarbeiroItem =
+          (item['nomeBarbeiro'] ?? item['barbeiroNome'] ?? item['barbeiro']?['nome'] ?? '').toString();
       final dataItem =
           (item['dataHora'] ?? item['dataAgendamento'] ?? item['data'] ?? '').toString();
 
-      final mesmoBarbeiro = idBarbeiroItem == barbeiroId;
+      final mesmoId = idBarbeiroItem == barbeiroId;
+      final mesmoNome = barbeiroNome != null &&
+          barbeiroNome.trim().isNotEmpty &&
+          nomeBarbeiroItem.trim().toLowerCase() ==
+              barbeiroNome.trim().toLowerCase();
+
       final mesmaData = dataItem.isEmpty || dataItem.startsWith(dataFormatada);
 
-      return mesmoBarbeiro && mesmaData;
+      return (mesmoId || mesmoNome) && mesmaData;
     }).toList();
   }
-
   Future<void> atualizarHorarios(String barbeiroId, List<String> horarios) async {
     final response = await _apiClient.put('/barbeiros/$barbeiroId/horarios', {
       'horariosDisponiveis': horarios,
@@ -66,12 +73,15 @@ class BarbeiroService {
     required String email,
     required String telefone,
     required String senha,
+    List<int> servicos = const [],
   }) async {
     final response = await _apiClient.post('/barbeiros', {
       'nome': nome,
       'email': email,
       'telefone': telefone,
       'senha': senha,
+      'servicos': servicos,
+      'ativo': true,
     });
 
     if (response.statusCode != 201 && response.statusCode != 200) {
@@ -79,5 +89,20 @@ class BarbeiroService {
     }
 
     return Barbeiro.fromJson(ApiClient.decodeObject(response.body));
+  }
+
+  Future<void> alterarStatusBarbeiro(String id, bool ativar) async {
+    final acao = ativar ? 'ativar' : 'desativar';
+    final response = await _apiClient.patch('/barbeiros/$id/$acao');
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception('Erro ao $acao barbeiro (${response.statusCode}): ${response.body}');
+    }
+  }
+
+  Future<void> excluirBarbeiro(String id) async {
+    final response = await _apiClient.delete('/barbeiros/$id');
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception('Erro ao excluir barbeiro (${response.statusCode}): ${response.body}');
+    }
   }
 }
