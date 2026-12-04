@@ -1,3 +1,4 @@
+// os atributos do barbeiro
 class Barbeiro {
   final String id;
   final String nome;
@@ -7,8 +8,9 @@ class Barbeiro {
   final String? fotoUrl;
   final List<String> servicos;
   final bool ativo;
-  final List<String> horariosDisponiveis; // ex: ["09:00", "10:00", "14:00"]
+  final List<String> horariosDisponiveis;
 
+  // construtor
   Barbeiro({
     required this.id,
     required this.nome,
@@ -20,7 +22,7 @@ class Barbeiro {
     this.ativo = true,
     this.horariosDisponiveis = const [],
   });
-
+  //Os tradutores
   factory Barbeiro.fromJson(Map<String, dynamic> json) {
     return Barbeiro(
       id: json['id'].toString(),
@@ -48,7 +50,7 @@ class Barbeiro {
       'horariosDisponiveis': horariosDisponiveis,
     };
   }
-
+  //clonador para edições
   Barbeiro copyWith({
     String? id,
     String? nome,
