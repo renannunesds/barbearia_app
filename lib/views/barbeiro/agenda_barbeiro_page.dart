@@ -237,14 +237,34 @@ class _AgendaBarbeiroPageState extends State<AgendaBarbeiroPage> {
                     final item = vm.agendaDoDia[index];
                     final cliente =
                         item['nomeCliente'] ?? item['clienteNome'] ?? 'Cliente';
+
+                    // Lê a lista de serviços (nomesServicos) com fallback
+                    final nomesServicosRaw = item['nomesServicos'];
                     final servico =
-                        item['nomeServico'] ?? item['servicoNome'] ?? 'Serviço';
+                        (nomesServicosRaw is List && nomesServicosRaw.isNotEmpty)
+                            ? nomesServicosRaw.join(', ')
+                            : (item['nomeServico'] ??
+                                    item['servicoNome'] ??
+                                    'Serviço')
+                                .toString();
+
                     final horarioRaw =
                         (item['horario'] ?? item['dataHora'] ?? '').toString();
                     final horario = horarioRaw.length >= 5
                         ? horarioRaw.substring(0, 5)
                         : horarioRaw;
                     final status = (item['status'] ?? '').toString();
+
+                    // Valor total e status do pagamento
+                    final valorTotal =
+                        double.tryParse(
+                          (item['valorTotal'] ?? 0).toString(),
+                        ) ??
+                        0.0;
+                    final statusPagamento =
+                        (item['statusPagamento'] ?? '').toString().toUpperCase();
+                    final isPago =
+                        item['pago'] == true || statusPagamento == 'PAGO';
 
                     return Card(
                       child: ListTile(
@@ -253,8 +273,24 @@ class _AgendaBarbeiroPageState extends State<AgendaBarbeiroPage> {
                           '$cliente • $servico',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        subtitle: Text(
-                          status.isNotEmpty ? '$horario • $status' : horario,
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              status.isNotEmpty
+                                  ? '$horario • $status • R\$ ${valorTotal.toStringAsFixed(2)}'
+                                  : '$horario • R\$ ${valorTotal.toStringAsFixed(2)}',
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isPago ? 'Pago' : 'Pagamento pendente',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isPago ? Colors.green : Colors.orange,
+                              ),
+                            ),
+                          ],
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () {
@@ -268,7 +304,26 @@ class _AgendaBarbeiroPageState extends State<AgendaBarbeiroPage> {
                                 children: [
                                   Text('Cliente: $cliente'),
                                   const SizedBox(height: 6),
-                                  Text('Serviço: $servico'),
+                                  Text('Serviços: $servico'),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Valor: R\$ ${valorTotal.toStringAsFixed(2)}',
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      const Text('Pagamento: '),
+                                      Text(
+                                        isPago ? 'Pago' : 'Pendente',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: isPago
+                                              ? Colors.green
+                                              : Colors.orange,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                   const SizedBox(height: 6),
                                   Text(
                                     'Data: ${item['data'] ?? dataFormatada}',

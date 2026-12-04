@@ -36,6 +36,26 @@ class BarbeiroService {
       throw Exception('Erro ao carregar agenda (${response.statusCode}): ${response.body}');
     }
 
+    // Busca os pagamentos para garantir o status atualizado
+    final Map<String, String> statusPorAgendamento = {};
+    try {
+      final pagResponse = await _apiClient.get('/pagamentos?size=100');
+      if (pagResponse.statusCode == 200) {
+        final pagamentos = ApiClient.extractHateoasList(pagResponse.body);
+        for (final p in pagamentos) {
+          if (p is Map) {
+            final idAg = (p['idAgendamento'] ?? p['agendamentoId'] ?? p['agendamento']?['idAgendamento'] ?? '').toString();
+            final st = (p['status'] ?? '').toString().toUpperCase();
+            if (idAg.isNotEmpty && st.isNotEmpty) {
+              statusPorAgendamento[idAg] = st;
+            }
+          }
+        }
+      }
+    } catch (_) {
+      // Se falhar a busca de pagamentos, segue com o que veio do agendamento
+    }
+
     final lista = ApiClient.extractHateoasList(response.body)
         .map((item) => Map<String, dynamic>.from(item as Map))
         .toList();
@@ -57,8 +77,15 @@ class BarbeiroService {
       final mesmaData = dataItem.isEmpty || dataItem.startsWith(dataFormatada);
 
       return (mesmoId || mesmoNome) && mesmaData;
+    }).map((item) {
+      final idAg = (item['idAgendamento'] ?? item['id'] ?? '').toString();
+      if (statusPorAgendamento.containsKey(idAg)) {
+        item['statusPagamento'] = statusPorAgendamento[idAg];
+      }
+      return item;
     }).toList();
   }
+
   Future<void> atualizarHorarios(String barbeiroId, List<String> horarios) async {
     final response = await _apiClient.put('/barbeiros/$barbeiroId/horarios', {
       'horariosDisponiveis': horarios,

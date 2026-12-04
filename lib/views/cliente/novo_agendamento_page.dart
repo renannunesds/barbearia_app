@@ -25,8 +25,8 @@ class _NovoAgendamentoPageState extends State<NovoAgendamentoPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<AgendamentoViewModel>().limparSelecao();
-      context.read<BarbeiroViewModel>().carregarBarbeiros();
-      context.read<CatalogoViewModel>().carregarCatalogo();
+      context.read<BarbeiroViewModel>().carregarBarbeiros(forceRefresh: true);
+      context.read<CatalogoViewModel>().carregarCatalogo(forceRefresh: true);
     });
   }
 

@@ -4,7 +4,7 @@ class Agendamento {
   final String? clienteNome;
   final String barbeiroId;
   final String? barbeiroNome;
-  final String servicoId;
+  final List<String> servicoIds;
   final String? servicoNome;
   final double valorTotal;
   final DateTime dataHora;
@@ -18,7 +18,7 @@ class Agendamento {
     this.clienteNome,
     required this.barbeiroId,
     this.barbeiroNome,
-    required this.servicoId,
+    this.servicoIds = const [],
     this.servicoNome,
     required this.valorTotal,
     required this.dataHora,
@@ -26,6 +26,8 @@ class Agendamento {
     this.pago = false,
     this.observacoes,
   });
+
+  String get servicoId => servicoIds.isNotEmpty ? servicoIds.first : '';
 
   String get dataFormatada {
     final dia = dataHora.day.toString().padLeft(2, '0');
@@ -71,6 +73,31 @@ class Agendamento {
         servicoObj?['preco'] ??
         0.0;
 
+    // Lê lista nomesServicos do Spring Boot ou fallback para nomeServico único
+    String? parsedServicoNome;
+    final rawNomes = json['nomesServicos'];
+    if (rawNomes is List && rawNomes.isNotEmpty) {
+      parsedServicoNome = rawNomes.map((e) => e.toString()).join(', ');
+    } else {
+      parsedServicoNome = (json['nomeServico'] ??
+              json['servicoNome'] ??
+              servicoObj?['nome'])
+          ?.toString();
+    }
+
+    // Lê lista idsServicos ou fallback para idServico único
+    List<String> parsedServicoIds = [];
+    final rawIds = json['idsServicos'];
+    if (rawIds is List) {
+      parsedServicoIds = rawIds.map((e) => e.toString()).toList();
+    } else {
+      final singleId =
+          json['idServico'] ?? json['servicoId'] ?? servicoObj?['id'];
+      if (singleId != null && singleId.toString().isNotEmpty) {
+        parsedServicoIds = [singleId.toString()];
+      }
+    }
+
     return Agendamento(
       id: parsedId,
       clienteId: parsedClienteId,
@@ -87,15 +114,8 @@ class Agendamento {
               json['barbeiroNome'] ??
               barbeiroObj?['nome'])
           ?.toString(),
-      servicoId: (json['idServico'] ??
-              json['servicoId'] ??
-              servicoObj?['id'] ??
-              '')
-          .toString(),
-      servicoNome: (json['nomeServico'] ??
-              json['servicoNome'] ??
-              servicoObj?['nome'])
-          ?.toString(),
+      servicoIds: parsedServicoIds,
+      servicoNome: parsedServicoNome,
       valorTotal: (rawValor as num?)?.toDouble() ?? 0.0,
       dataHora: _parseDataHora(json),
       status: (json['status'] as String? ?? 'AGENDADO').toUpperCase(),
@@ -126,7 +146,7 @@ class Agendamento {
 
   Map<String, dynamic> toJson() {
     final barbId = int.tryParse(barbeiroId) ?? barbeiroId;
-    final servId = int.tryParse(servicoId) ?? servicoId;
+    final idsList = servicoIds.map((id) => int.tryParse(id) ?? id).toList();
 
     final dataStr =
         '${dataHora.year}-${dataHora.month.toString().padLeft(2, '0')}-${dataHora.day.toString().padLeft(2, '0')}';
@@ -138,7 +158,7 @@ class Agendamento {
       'horario': horarioStr,
       'idCliente': clienteId,
       'idBarbeiro': barbId,
-      'idServico': servId,
+      'idsServicos': idsList,
     };
   }
 
@@ -148,7 +168,7 @@ class Agendamento {
     String? clienteNome,
     String? barbeiroId,
     String? barbeiroNome,
-    String? servicoId,
+    List<String>? servicoIds,
     String? servicoNome,
     double? valorTotal,
     DateTime? dataHora,
@@ -162,7 +182,7 @@ class Agendamento {
       clienteNome: clienteNome ?? this.clienteNome,
       barbeiroId: barbeiroId ?? this.barbeiroId,
       barbeiroNome: barbeiroNome ?? this.barbeiroNome,
-      servicoId: servicoId ?? this.servicoId,
+      servicoIds: servicoIds ?? this.servicoIds,
       servicoNome: servicoNome ?? this.servicoNome,
       valorTotal: valorTotal ?? this.valorTotal,
       dataHora: dataHora ?? this.dataHora,

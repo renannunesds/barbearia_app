@@ -80,11 +80,15 @@ class AgendamentoViewModel extends ChangeNotifier {
     }).toList();
   }
 
-  List<Agendamento> get agendamentosAtivos => _agendamentos
-      .where((a) =>
-          a.status.toUpperCase() != 'CANCELADO' &&
-          a.status.toUpperCase() != 'CONCLUIDO')
-      .toList();
+  List<Agendamento> get agendamentosAtivos {
+    final ativos = _agendamentos
+        .where((a) =>
+            a.status.toUpperCase() != 'CANCELADO' &&
+            a.status.toUpperCase() != 'CONCLUIDO')
+        .toList();
+    ativos.sort((a, b) => a.dataHora.compareTo(b.dataHora));
+    return ativos;
+  }
 
   List<Agendamento> get historicoFinalizado => _agendamentos
       .where((a) =>
@@ -199,7 +203,7 @@ class AgendamentoViewModel extends ChangeNotifier {
       final minuto =
           partesHora.length > 1 ? (int.tryParse(partesHora[1]) ?? 0) : 0;
 
-      var dataHoraAtual = DateTime(
+      final dataHora = DateTime(
         _dataSelecionada.year,
         _dataSelecionada.month,
         _dataSelecionada.day,
@@ -207,43 +211,33 @@ class AgendamentoViewModel extends ChangeNotifier {
         minuto,
       );
 
-      Agendamento? primeiroCriado;
-      for (final servico in _servicosSelecionados) {
-        final novo = Agendamento(
-          clienteId: clienteId,
-          clienteNome: clienteNome,
-          barbeiroId: barbeiro.id,
-          barbeiroNome: barbeiro.nome,
-          servicoId: servico.id,
-          servicoNome: servico.nome,
-          valorTotal: servico.preco,
-          dataHora: dataHoraAtual,
-          status: 'AGENDADO',
-          pago: false,
-          observacoes:
-              observacoes?.trim().isEmpty == true ? null : observacoes?.trim(),
-        );
+      final novo = Agendamento(
+        clienteId: clienteId,
+        clienteNome: clienteNome,
+        barbeiroId: barbeiro.id,
+        barbeiroNome: barbeiro.nome,
+        servicoIds: _servicosSelecionados.map((s) => s.id).toList(),
+        servicoNome: _servicosSelecionados.map((s) => s.nome).join(', '),
+        valorTotal: valorTotalSelecionado,
+        dataHora: dataHora,
+        status: 'AGENDADO',
+        pago: false,
+        observacoes:
+            observacoes?.trim().isEmpty == true ? null : observacoes?.trim(),
+      );
 
-        final criado = await _repository.criarAgendamento(novo);
-        primeiroCriado ??= criado;
-        _agendamentos = [criado, ..._agendamentos];
+      final criado = await _repository.criarAgendamento(novo);
+      final agendamentoFinal = criado.copyWith(
+        valorTotal:
+            criado.valorTotal > 0 ? criado.valorTotal : valorTotalSelecionado,
+      );
 
-        final duracao =
-            servico.duracaoMinutos > 0 ? servico.duracaoMinutos : 30;
-        dataHoraAtual = dataHoraAtual.add(Duration(minutes: duracao));
-      }
-
+      _agendamentos = [agendamentoFinal, ..._agendamentos];
       _agendamentos.sort((a, b) => b.dataHora.compareTo(a.dataHora));
       _isLoading = false;
       notifyListeners();
 
-      if (primeiroCriado != null && _servicosSelecionados.length > 1) {
-        return primeiroCriado.copyWith(
-          servicoNome: _servicosSelecionados.map((s) => s.nome).join(', '),
-          valorTotal: valorTotalSelecionado,
-        );
-      }
-      return primeiroCriado;
+      return agendamentoFinal;
     } catch (e) {
       _erro = e.toString().replaceFirst('Exception: ', '');
       _isLoading = false;
