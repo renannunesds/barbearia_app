@@ -132,7 +132,9 @@ class _PagamentoPageState extends State<PagamentoPage> {
       return;
     }
 
-    if (_agendamentoSelecionado!.id != null) {
+    final isDinheiro = pagamentoVm.metodoSelecionado == 'DINHEIRO';
+
+    if (_agendamentoSelecionado!.id != null && !isDinheiro) {
       agendamentoVm.marcarComoPago(_agendamentoSelecionado!.id!);
     }
 
@@ -140,8 +142,14 @@ class _PagamentoPageState extends State<PagamentoPage> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.verified, color: Colors.green, size: 48),
-        title: const Text('Pagamento Realizado!'),
+        icon: Icon(
+          isDinheiro ? Icons.schedule : Icons.verified,
+          color: isDinheiro ? Colors.orange : Colors.green,
+          size: 48,
+        ),
+        title: Text(
+          isDinheiro ? 'Agendamento Confirmado!' : 'Pagamento Realizado!',
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +159,9 @@ class _PagamentoPageState extends State<PagamentoPage> {
             ),
             Text('Forma: ${comprovante.metodoLabel}'),
             Text(
-              'Valor pago: R\$ ${comprovante.valor.toStringAsFixed(2)}',
+              isDinheiro
+                  ? 'Valor a pagar na barbearia: R\$ ${comprovante.valor.toStringAsFixed(2)}'
+                  : 'Valor pago: R\$ ${comprovante.valor.toStringAsFixed(2)}',
             ),
             Text('Data: ${comprovante.dataFormatada}'),
             if (comprovante.codigoTransacao != null)

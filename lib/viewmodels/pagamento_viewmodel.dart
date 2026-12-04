@@ -37,12 +37,14 @@ class PagamentoViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final isDinheiro = metodoSelecionado == 'DINHEIRO';
+
       final novoPagamento = Pagamento(
         agendamentoId: agendamento.id!,
         clienteId: clienteId,
         valor: agendamento.valorTotal,
         metodoPagamento: metodoSelecionado,
-        status: 'PAGO',
+        status: isDinheiro ? 'PENDENTE' : 'PAGO',
         dataPagamento: DateTime.now(),
       );
 

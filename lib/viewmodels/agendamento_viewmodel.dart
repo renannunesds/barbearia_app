@@ -199,7 +199,7 @@ class AgendamentoViewModel extends ChangeNotifier {
       final minuto =
           partesHora.length > 1 ? (int.tryParse(partesHora[1]) ?? 0) : 0;
 
-      final dataHoraAgendada = DateTime(
+      var dataHoraAtual = DateTime(
         _dataSelecionada.year,
         _dataSelecionada.month,
         _dataSelecionada.day,
@@ -217,7 +217,7 @@ class AgendamentoViewModel extends ChangeNotifier {
           servicoId: servico.id,
           servicoNome: servico.nome,
           valorTotal: servico.preco,
-          dataHora: dataHoraAgendada,
+          dataHora: dataHoraAtual,
           status: 'AGENDADO',
           pago: false,
           observacoes:
@@ -227,6 +227,10 @@ class AgendamentoViewModel extends ChangeNotifier {
         final criado = await _repository.criarAgendamento(novo);
         primeiroCriado ??= criado;
         _agendamentos = [criado, ..._agendamentos];
+
+        final duracao =
+            servico.duracaoMinutos > 0 ? servico.duracaoMinutos : 30;
+        dataHoraAtual = dataHoraAtual.add(Duration(minutes: duracao));
       }
 
       _agendamentos.sort((a, b) => b.dataHora.compareTo(a.dataHora));
@@ -337,6 +341,7 @@ class AgendamentoViewModel extends ChangeNotifier {
     List<Agendamento> lista,
     List<Pagamento> pagamentos,
   ) {
+    final agora = DateTime.now();
     final idsPagos = <int>{};
     for (final p in pagamentos) {
       final statusUpper = p.status.trim().toUpperCase();
@@ -350,7 +355,15 @@ class AgendamentoViewModel extends ChangeNotifier {
     return lista.map((a) {
       final idAtual = a.id;
       final jaPago = a.pago || (idAtual != null && idsPagos.contains(idAtual));
-      return jaPago == a.pago ? a : a.copyWith(pago: jaPago);
+      final statusCorrigido =
+          (a.status.toUpperCase() == 'CONCLUIDO' && a.dataHora.isAfter(agora))
+              ? 'AGENDADO'
+              : a.status;
+
+      if (jaPago == a.pago && statusCorrigido == a.status) {
+        return a;
+      }
+      return a.copyWith(pago: jaPago, status: statusCorrigido);
     }).toList();
   }
 }
