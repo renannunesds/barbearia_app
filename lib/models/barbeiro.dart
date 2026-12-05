@@ -22,6 +22,7 @@ class Barbeiro {
     this.ativo = true,
     this.horariosDisponiveis = const [],
   });
+
   //Os tradutores
   factory Barbeiro.fromJson(Map<String, dynamic> json) {
     return Barbeiro(
@@ -50,6 +51,7 @@ class Barbeiro {
       'horariosDisponiveis': horariosDisponiveis,
     };
   }
+
   //clonador para edições
   Barbeiro copyWith({
     String? id,
