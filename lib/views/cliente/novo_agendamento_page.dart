@@ -38,11 +38,19 @@ class _NovoAgendamentoPageState extends State<NovoAgendamentoPage> {
 
   Future<void> _escolherData(AgendamentoViewModel agendamentoVm) async {
     final hoje = DateTime.now();
+    var dataInicial = agendamentoVm.dataSelecionada;
+
+    // Garante que o initialDate nunca seja domingo para evitar erro no showDatePicker
+    if (dataInicial.weekday == DateTime.sunday) {
+      dataInicial = dataInicial.add(const Duration(days: 1));
+    }
+
     final selecionada = await showDatePicker(
       context: context,
-      initialDate: agendamentoVm.dataSelecionada,
+      initialDate: dataInicial,
       firstDate: DateTime(hoje.year, hoje.month, hoje.day),
       lastDate: hoje.add(const Duration(days: 60)),
+      selectableDayPredicate: (data) => data.weekday != DateTime.sunday,
     );
 
     if (selecionada != null) {
