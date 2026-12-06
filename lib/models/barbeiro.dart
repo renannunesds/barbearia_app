@@ -1,4 +1,3 @@
-// os atributos do barbeiro
 class Barbeiro {
   final String id;
   final String nome;

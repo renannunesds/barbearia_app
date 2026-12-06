@@ -4,7 +4,6 @@ import '../models/agendamento.dart';
 class AgendamentoService {
   final ApiClient _apiClient;
 
-  // Ajuste aqui caso o controller Spring Boot utilize '/api/agendamentos'
   static const String _endpoint = '/agendamentos';
 
   AgendamentoService({ApiClient? apiClient})
@@ -33,7 +32,6 @@ class AgendamentoService {
           .toList();
     }
 
-    // Fallback: caso o backend exponha apenas GET /agendamentos
     if (response.statusCode == 404) {
       final todos = await listarTodos();
       return todos.where((a) {

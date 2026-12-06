@@ -39,8 +39,6 @@ class BarbeiroRepository {
     return itens.map(_paraAgendamento).toList();
   }
 
-  /// Converte o JSON da agenda em [Agendamento]. O service injeta
-  /// 'statusPagamento' (vindo de /pagamentos) e ele prevalece sobre 'pago'.
   Agendamento _paraAgendamento(Map<String, dynamic> json) {
     final agendamento = Agendamento.fromJson(json);
     final statusPagamento =

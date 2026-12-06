@@ -3,8 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 class ApiClient {
-  // No Emulador Android, 10.0.2.2 aponta para o localhost do seu PC.
-  // No Chrome/Windows Desktop, usa localhost diretamente.
+
   static String get baseUrl {
     if (kIsWeb || defaultTargetPlatform == TargetPlatform.windows) {
       return 'http://localhost:8081';
