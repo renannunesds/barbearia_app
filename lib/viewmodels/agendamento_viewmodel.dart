@@ -341,7 +341,7 @@ class AgendamentoViewModel extends ChangeNotifier {
       final statusUpper = p.status.trim().toUpperCase();
       final estaPago = statusUpper == 'PAGO' || statusUpper.isEmpty;
       final agId = p.agendamentoId;
-      if (estaPago && agId != null) {
+      if (estaPago) {
         idsPagos.add(agId);
       }
     }
