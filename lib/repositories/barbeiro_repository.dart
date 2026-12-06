@@ -1,4 +1,5 @@
 import '../core/cache_service.dart';
+import '../models/agendamento.dart';
 import '../models/barbeiro.dart';
 import '../services/barbeiro_service.dart';
 
@@ -25,16 +26,29 @@ class BarbeiroRepository {
     return barbeiros;
   }
 
-  Future<List<Map<String, dynamic>>> buscarAgenda(
+  Future<List<Agendamento>> buscarAgenda(
     String barbeiroId,
     DateTime data, {
     String? barbeiroNome,
-  }) {
-    return _service.buscarAgenda(
+  }) async {
+    final itens = await _service.buscarAgenda(
       barbeiroId,
       data,
       barbeiroNome: barbeiroNome,
     );
+    return itens.map(_paraAgendamento).toList();
+  }
+
+  /// Converte o JSON da agenda em [Agendamento]. O service injeta
+  /// 'statusPagamento' (vindo de /pagamentos) e ele prevalece sobre 'pago'.
+  Agendamento _paraAgendamento(Map<String, dynamic> json) {
+    final agendamento = Agendamento.fromJson(json);
+    final statusPagamento =
+        (json['statusPagamento'] ?? '').toString().toUpperCase();
+    if (statusPagamento == 'PAGO' && !agendamento.pago) {
+      return agendamento.copyWith(pago: true);
+    }
+    return agendamento;
   }
 
   Future<void> atualizarHorarios(String barbeiroId, List<String> horarios) async {

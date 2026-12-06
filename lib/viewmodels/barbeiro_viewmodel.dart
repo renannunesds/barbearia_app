@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/agendamento.dart';
 import '../models/barbeiro.dart';
 import '../repositories/barbeiro_repository.dart';
 
@@ -9,7 +10,7 @@ class BarbeiroViewModel extends ChangeNotifier {
       : _repository = repository ?? BarbeiroRepository();
 
   List<Barbeiro> barbeiros = [];
-  List<Map<String, dynamic>> agendaDoDia = [];
+  List<Agendamento> agendaDoDia = [];
   DateTime dataSelecionada = DateTime.now();
 
   bool isLoading = false;

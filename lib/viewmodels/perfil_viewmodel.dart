@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import '../models/usuario.dart';
-import '../services/usuario_service.dart';
+import '../repositories/usuario_repository.dart';
 
 class PerfilViewModel extends ChangeNotifier {
-  final UsuarioService _service = UsuarioService();
+  final UsuarioRepository _repository;
+
+  PerfilViewModel({UsuarioRepository? repository})
+      : _repository = repository ?? UsuarioRepository();
 
   bool _isLoading = false;
   String? _erro;
@@ -21,14 +24,10 @@ class PerfilViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final isBarbeiro = usuario.perfil.toUpperCase() == 'BARBEIRO';
-      final atualizado = isBarbeiro
-          ? await _service.atualizarBarbeiro(
-              usuario.id!,
-              usuario,
-              servicos: servicos,
-            )
-          : await _service.atualizarCliente(usuario.id!, usuario);
+      final atualizado = await _repository.atualizarPerfil(
+        usuario,
+        servicos: servicos,
+      );
 
       _isLoading = false;
       notifyListeners();

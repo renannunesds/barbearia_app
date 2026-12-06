@@ -53,42 +53,34 @@ class _VendasBarbeiroPageState extends State<VendasBarbeiroPage> {
       return;
     }
 
-    final idItem = int.tryParse(_produtoSelecionado!.id.toString());
-    if (idItem == null) {
+    final produto = _produtoSelecionado!;
+    final vendaVm = context.read<VendaViewModel>();
+    final catalogoVm = context.read<CatalogoViewModel>();
+
+    // A regra (registrar venda + baixar estoque) fica no ViewModel.
+    final sucesso = await vendaVm.registrarVenda(produto, _quantidade);
+
+    if (!mounted) return;
+
+    if (!sucesso) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ID do produto inválido.')),
+        SnackBar(content: Text(vendaVm.erro ?? 'Erro ao registrar venda.')),
       );
       return;
     }
 
-    final vendaVm = context.read<VendaViewModel>();
-    final catalogoVm = context.read<CatalogoViewModel>();
+    // Limpa a seleção ANTES de recarregar a lista para não dar conflito no Dropdown
+    setState(() {
+      _produtoSelecionado = null;
+      _quantidadeController.text = '1';
+    });
 
-    final sucesso = await vendaVm.registrarVenda(idItem, _quantidade);
+    await catalogoVm.carregarCatalogo(forceRefresh: true);
 
     if (!mounted) return;
-
-    if (sucesso) {
-      final produtoVendido = _produtoSelecionado!;
-      final novoEstoque =
-          (produtoVendido.estoque - _quantidade).clamp(0, 999999);
-
-      // Limpa a seleção ANTES de recarregar a lista para não dar conflito no Dropdown
-      setState(() {
-        _produtoSelecionado = null;
-        _quantidadeController.text = '1';
-      });
-
-      await catalogoVm.salvarProduto(
-        produtoVendido.copyWith(estoque: novoEstoque),
-      );
-      await catalogoVm.carregarCatalogo(forceRefresh: true);
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Venda registrada e estoque atualizado!')),
-      );
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Venda registrada e estoque atualizado!')),
+    );
   }
 
   @override

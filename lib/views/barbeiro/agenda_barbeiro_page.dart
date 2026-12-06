@@ -235,36 +235,12 @@ class _AgendaBarbeiroPageState extends State<AgendaBarbeiroPage> {
                   itemCount: vm.agendaDoDia.length,
                   itemBuilder: (context, index) {
                     final item = vm.agendaDoDia[index];
-                    final cliente =
-                        item['nomeCliente'] ?? item['clienteNome'] ?? 'Cliente';
-
-                    // Lê a lista de serviços (nomesServicos) com fallback
-                    final nomesServicosRaw = item['nomesServicos'];
-                    final servico =
-                        (nomesServicosRaw is List && nomesServicosRaw.isNotEmpty)
-                            ? nomesServicosRaw.join(', ')
-                            : (item['nomeServico'] ??
-                                    item['servicoNome'] ??
-                                    'Serviço')
-                                .toString();
-
-                    final horarioRaw =
-                        (item['horario'] ?? item['dataHora'] ?? '').toString();
-                    final horario = horarioRaw.length >= 5
-                        ? horarioRaw.substring(0, 5)
-                        : horarioRaw;
-                    final status = (item['status'] ?? '').toString();
-
-                    // Valor total e status do pagamento
-                    final valorTotal =
-                        double.tryParse(
-                          (item['valorTotal'] ?? 0).toString(),
-                        ) ??
-                        0.0;
-                    final statusPagamento =
-                        (item['statusPagamento'] ?? '').toString().toUpperCase();
-                    final isPago =
-                        item['pago'] == true || statusPagamento == 'PAGO';
+                    final cliente = item.clienteNome ?? 'Cliente';
+                    final servico = item.servicoNome ?? 'Serviço';
+                    final horario = item.horarioFormatado;
+                    final status = item.status;
+                    final valorTotal = item.valorTotal;
+                    final isPago = item.pago;
 
                     return Card(
                       child: ListTile(
@@ -326,7 +302,7 @@ class _AgendaBarbeiroPageState extends State<AgendaBarbeiroPage> {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    'Data: ${item['data'] ?? dataFormatada}',
+                                    'Data: ${item.dataFormatada}',
                                   ),
                                   const SizedBox(height: 6),
                                   Text('Horário: $horario'),

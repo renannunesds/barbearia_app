@@ -4,6 +4,7 @@ import 'core/app_routes.dart';
 import 'core/cache_service.dart';
 import 'repositories/agendamento_repository.dart';
 import 'repositories/auth_repository.dart';
+import 'repositories/catalogo_repository.dart';
 import 'repositories/venda_repository.dart';
 import 'services/auth_service.dart';
 import 'services/venda_service.dart';
@@ -33,6 +34,7 @@ void main() {
   final agendamentoRepository = AgendamentoRepository();
   final vendaService = VendaService();
   final vendaRepository = VendaRepository(vendaService);
+  final catalogoRepository = CatalogoRepository();
 
   runApp(
     MultiProvider(
@@ -40,12 +42,16 @@ void main() {
         ChangeNotifierProvider(create: (_) => AuthViewModel(authRepository)),
         ChangeNotifierProvider(create: (_) => PerfilViewModel()),
         ChangeNotifierProvider(create: (_) => BarbeiroViewModel()),
-        ChangeNotifierProvider(create: (_) => CatalogoViewModel()),
+        ChangeNotifierProvider(
+          create: (_) => CatalogoViewModel(repository: catalogoRepository),
+        ),
         ChangeNotifierProvider(
           create: (_) => AgendamentoViewModel(repository: agendamentoRepository),
         ),
         ChangeNotifierProvider(create: (_) => PagamentoViewModel()),
-        ChangeNotifierProvider(create: (_) => VendaViewModel(vendaRepository)),
+        ChangeNotifierProvider(
+          create: (_) => VendaViewModel(vendaRepository, catalogoRepository),
+        ),
       ],
       child: const BarbeariaApp(),
     ),
